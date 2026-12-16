@@ -84,20 +84,25 @@ Workspace for reverse-engineering, labeling, tuning, and rebuilding `M510RSC4814
 
 ## Parameterized Pedal-Response Tuning & Simulation
 
-All pedal-engagement parameters live in [`tuning/pedal_response.json`](tuning/pedal_response.json) (with factory values preserved in [`tuning/stock_baseline.json`](tuning/stock_baseline.json)):
+All pedal-engagement parameters live in [`tuning/pedal_response.json`](tuning/pedal_response.json) (with factory defaults in [`tuning/stock_baseline.json`](tuning/stock_baseline.json) and archived v2 in [`tuning/pedal_response_v2.json`](tuning/pedal_response_v2.json)):
 
-1. **Edit parameters** in `tuning/pedal_response.json` (e.g., `startup_deadzone_offset_mv`, `dynamic_rezero_max_mv`, `start_degree_deg`, `start_torque_override_param`, `max_ramp_ticks_10ms`, `start_sensitivity_by_level`, `pas_ramp_up_raw`).
+1. **Edit parameters** in `tuning/pedal_response.json`:
+   - `torque_sensor`: `zero_mv`, `running_threshold_mv`, `startup_deadzone_offset_mv`, `dynamic_rezero_enabled`, `dynamic_rezero_max_mv`, `iir_alpha` (`torque_proc_load_params` @ `0x0800EB54`)
+   - `pas_start`: `start_degree_deg`, `min_start_edges` (`1` or `2` @ `0x0800D688`), `start_torque_override_param`, `start_torque_override_scale_mv` (`mV/unit` @ `0x0800D6A2`)
+   - `soft_start_ramp`: `min_ramp_ticks_10ms` (`>= 10` runtime floor), `max_ramp_ticks_10ms`, `ramp_down_ticks_10ms`, `start_sensitivity_by_level`
+   - `motor_current_slew`: `pas_ramp_up_raw`
 2. **Simulate Stock vs. Tuned pedal engagement** (exact fixed-point model of `cadence_sensor_tick_1ms`, `torque_proc_tick_10ms`, `pas_assist_tick_10ms`, and `motor_arbiter_tick_1ms`):
    ```powershell
    # 4 deterministic reference scenarios:
    python tools/simulate_pedal.py --config tuning/pedal_response.json
 
-   # 2,000-trial randomized Monte Carlo evaluation + 500 false-trigger safety checks:
-   python tools/simulate_pedal.py --monte-carlo 2000 --config tuning/pedal_response.json
+   # 2,000-trial standard + 1,000 post-coast stress + 1,000 hardened safety trials:
+   python tools/simulate_pedal.py --monte-carlo 2000 --config tuning/pedal_response.json --compare tuning/pedal_response_v2.json
 
-   # Parameter sensitivity sweep & multi-objective grid search:
+   # Multi-core parallel sensitivity sweep & 36,000-candidate optimizer:
    python tools/simulate_pedal.py --optimize --mc-trials 2000 --write-best tuning/pedal_response.json
    ```
+   - **Verified `mc_optimized_pedal_v3` results** (`0/1000` false triggers): mean usable power (`50%` assist) cut from `78.4°` (`332 ms`, Stock) and `31.4°` (`170 ms`, v2) down to **`23.1°` (`127 ms`)**, StdDev down to **`28.0°`** (vs `68.0°` Stock / `30.8°` v2), `p95` **`78.5°`**, `>90°` lag down to **`1.6%`**, post-coast standard **`23.3°` (`127 ms`)**, and 1,000-trial post-coast stress **`29.2°` (`133 ms`)** (vs `108.3°` Stock / `37.0°` v2).
 3. **Build the custom `.bin` with verified patches and `CRC16-XMODEM`**:
    ```powershell
    python tools/apply_tuning.py --config tuning/pedal_response.json --out build/M510RS_tuned.bin

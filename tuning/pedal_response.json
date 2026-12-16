@@ -1,26 +1,29 @@
 {
-  "profile_name": "mc_optimized_pedal_v2",
-  "description": "Monte Carlo optimized (2000 trials, 0% false triggers): dz=85 rz=OFF deg=5 ovr=12 very_snappy. Mean usable power=31.4 deg (170 ms), p90=81.5 deg.",
+  "profile_name": "mc_optimized_pedal_v3",
+  "description": "Monte Carlo v3 consistency & post-coast optimized (2000 std + 1000 pc-stress, 0/1000 false triggers): a=14336 rt=760 dz=115 rz=767 deg=5/e2 ovr=300mV rmp=12 slew=400. Mean usable=23.1 deg (127 ms), std=28.0 deg, p95=78.5 deg, post-coast=23.3 deg (127 ms).",
   "force_override_eeprom": true,
   "torque_sensor": {
     "zero_mv": 750,
-    "running_threshold_mv": 820,
-    "startup_deadzone_offset_mv": 85,
-    "dynamic_rezero_enabled": false,
-    "dynamic_rezero_max_mv": 783
+    "running_threshold_mv": 760,
+    "startup_deadzone_offset_mv": 115,
+    "dynamic_rezero_enabled": true,
+    "dynamic_rezero_max_mv": 767,
+    "iir_alpha": 14336
   },
   "pas_start": {
     "start_degree_deg": 5,
-    "start_torque_override_param": 12
+    "start_torque_override_param": 30,
+    "min_start_edges": 2,
+    "start_torque_override_scale_mv": 10
   },
   "soft_start_ramp": {
-    "min_ramp_ticks_10ms": 20,
-    "max_ramp_ticks_10ms": 55,
+    "min_ramp_ticks_10ms": 12,
+    "max_ramp_ticks_10ms": 12,
     "ramp_down_ticks_10ms": 20,
     "start_sensitivity_by_level": [
-      7,
-      7,
-      7,
+      8,
+      8,
+      8,
       8,
       8,
       8,
@@ -30,6 +33,6 @@
     ]
   },
   "motor_current_slew": {
-    "pas_ramp_up_raw": 450
+    "pas_ramp_up_raw": 400
   }
 }

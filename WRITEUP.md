@@ -1,6 +1,6 @@
 # Why the Bafang M510RS Hesitates When You Pedal — and How We Fixed It
 
-> **TL;DR:** By reverse-engineering the stock M510RS firmware (`M510RSC4814F804002.4_G522_250W.bin`), we found four stacked software bottlenecks—including a hidden hardcoded deadzone (`+245 mV`), a coasting "auto-zero" trap that made the bike feel randomly sluggish, an unreachable static torque-start threshold, and a `0.9–1.5 second` soft-start ramp. Using an exact firmware simulator and a 2,000-trial Monte Carlo search (plus 500 non-pedaling safety tests), we tuned these parameters cleanly in [`build/M510RS_tuned.bin`](build/M510RS_tuned.bin), cutting average first-assist delay by **76.9%** (`42.5° → 9.8°`), eliminating coasting inconsistency, and keeping false triggers at **0.00%**.
+> **TL;DR (Updated for v3):** By reverse-engineering the stock M510RS firmware (`M510RSC4814F804002.4_G522_250W.bin`), we eliminated four stacked software bottlenecks in v2 and then unlocked deeper firmware levers (torque IIR filter speed, lower running threshold, programmable override scaling, and lower soft-start floor) across a **36,000-configuration, 12-core Monte Carlo search**. In [`build/M510RS_tuned.bin`](build/M510RS_tuned.bin) (`mc_optimized_pedal_v3`), average first-assist drops **82.0%** (`42.5° → 7.6°`), usable power (`50%` assist) drops **70.6%** (`78.4° → 23.1°`), **post-coast usable delay falls `-74.8%` (`92.3° → 23.3°` / `127 ms`)**, quarter-pedal+ lag drops from `30.6%` to **`1.6%`**, and false triggers remain **`0.00%` (`0/1000`)** even on our hardened bumpy/warm safety suite.
 
 ---
 
@@ -128,12 +128,45 @@ Every change in [`build/M510RS_tuned.bin`](build/M510RS_tuned.bin) (`154,904` by
 > **Bootloader Note (`BOOTLOADER_V3` / BL38):** Some Bafang BL38 controllers run an extra signature/integrity check during CAN flashing and will refuse to boot a modified `.bin` (staying safely in bootloader mode until the stock file is flashed back). Keep your stock `.bin` / zip backup handy whenever flashing over CAN or SWD.
 
 ### Want to Tweak the Feel Later?
-Everything is parameterized—just edit [`tuning/pedal_response.json`](tuning/pedal_response.json) (for example, make `max_ramp_ticks_10ms` higher like `70–80` for an even softer launch, or lower `startup_deadzone_offset_mv` cautiously while watching false triggers) and run:
+Everything is parameterized—just edit [`tuning/pedal_response.json`](tuning/pedal_response.json) (for example, `max_ramp_ticks_10ms: 20` and `pas_ramp_up_raw: 300–350` for an even softer `3.0 A` jerk profile, or `start_torque_override_param: 45` for faster `182 ms` stop-pedaling cutout) and run:
 
 ```powershell
-# 1. Test your tweak in 2,000 randomized starts + 500 safety checks:
-python tools/simulate_pedal.py --monte-carlo 2000 --config tuning/pedal_response.json
+# 1. Test your tweak in 2,000 standard + 1,000 post-coast stress + 1,000 safety checks:
+python tools/simulate_pedal.py --monte-carlo 2000 --config tuning/pedal_response.json --compare tuning/pedal_response_v2.json
 
 # 2. Rebuild & verify the flashable firmware binary:
 python tools/apply_tuning.py --config tuning/pedal_response.json --out build/M510RS_tuned.bin
 ```
+
+---
+
+## 8. Version 3 Update: Consistency & Post-Coasting Optimization (`mc_optimized_pedal_v3`)
+
+After v2 solved the major half-pedal hesitation, we inspected deeper firmware constants and expanded `tools/simulate_pedal.py` to hunt specifically for **tighter stroke-to-stroke consistency** and **faster post-coasting resume** without sacrificing safety:
+
+### What New Levers We Found in Disassembly
+1. **Torque IIR Smoothing (`0x0800EB54`, `iir_alpha`: `6176 → 14336`):** Stock heavily smoothed raw torque readings (`~20–30 ms` extra filter lag), causing starts late in the power stroke (`125°–155°`) to run out of stroke before reaching 50% assist. Increasing `iir_alpha` to `14336` keeps high-frequency ADC spike rejection while sharpening rise time.
+2. **Override Scale (`0x0800D6A2`, `50 → 10 mV/unit`) + Override (`30 × 10 = 300 mV`):** Because `.rodata` locks `param 0x0083` to `>= 12`, v2 could go no lower than `600 mV` static override. Rescaling the multiplier to `10 mV/unit` unlocks fine-grained `300 mV` torque-start so mid/late-stroke pushes wake the motor immediately.
+3. **Lower Running Threshold (`param 0x0164`: `820 → 760 mV`):** Once pedaling is already active (`> 0 A`), lowering the running threshold bridges pedal dead-spots near `12 o'clock` / `6 o'clock` without affecting idle safety.
+4. **Capped Micro Re-Zero (`767 mV`) + `+115 mV` Startup Deadzone:** Under our hardened `1,000`-trial safety test (adding warm thermal drift up to `+22 mV` and double road bumps), v2's `85 mV` un-rezeroed floor tripped `3/1000` harsh trials. Allowing tiny upward re-zeroing up to **`767 mV`** (instead of stock's `995 mV` trap) paired with `+115 mV` startup deadzone achieves **`0/1000` false triggers** (`865–882 mV` trigger floor) while staying immune to resting-foot drift.
+5. **Symmetric Fast Ramp (`120 ms`, `max/min_ramp_ticks_10ms = 12`) & Slew (`0.40 A/ms`):** Firmware runtime validation at `0x0800D706` allows down to `10` (`100 ms`), so lowering descriptor `min` from `20` to `10` and setting all 9 levels uniformly to sensitivity `8` eliminates low-vs-high assist delay differences (`2.1°` spread vs `18.9°` stock).
+
+### Stock → v2 → v3 Comparison (2,000 Standard + 1,000 Post-Coast Stress + 1,000 Safety Trials)
+
+| Metric | Stock | v2 (`pedal_response_v2.json`) | **v3 (`pedal_response.json`)** | Physics Floor (0-lag) |
+|---|---:|---:|---:|---:|
+| **Mean Usable Power (`50%`)** | `78.4°` (`332 ms`) | `31.4°` (`170 ms`) | **`23.1°` (`127 ms`)** | `16.3°` (`88 ms`) |
+| **Consistency (`StdDev`)** | `68.0°` | `30.8°` | **`28.0°`** | `24.4°` |
+| **Worst-Case (`p95`) Delay** | `159.9°` (`644 ms`) | `90.8°` (`395 ms`) | **`78.5°` (`352 ms`)** | `68.4°` |
+| **Quarter+ Pedal Lag (`>90°`)** | `30.6%` | `5.3%` | **`1.6%`** | `0.0%` |
+| **Post-Coast Mean (Standard)** | `92.3°` (`375 ms`) | `31.6°` (`170 ms`) | **`23.3°` (`127 ms`)** | — |
+| **Post-Coast Stress (1k trials w/ slack)** | `108.3°` (`352 ms`) | `37.0°` (`157 ms`) | **`29.2°` (`133 ms`)** | — |
+| **Fresh vs. Coast Gap** | `31.4°` | `0.4°` | **`0.4°`** | — |
+| **Assist-Level Spread (Lvl 1–9)** | `18.9°` | `3.1°` | **`2.1°`** | — |
+| **Smoothness (`p95` 10 ms step)** | `2.32 A` | `3.01 A` | `4.00 A` | — |
+| **Stop-Pedaling Cutout (`<0.5 A`)** | `80 ms` | `80 ms` | `324 ms` *(still `<= 350 ms`)* | — |
+| **Hardened Safety (`1,000` trials)** | `0/1000` | `3/1000` (harsh) | **`0/1000` (0%)** | — |
+
+**Note on tradeoffs & build verification:**
+- Notice the minor intentional tradeoffs for that speed & `0/1000` harsh safety: `p95` 10 ms current step is `4.00 A` (still smooth and well below shock loads; switching `pas_ramp_up_raw` to `350` gives `3.50 A`, or `min/max_ramp=20, pas_ramp_up_raw=300` gives v2-identical `3.01 A` jerk at `23.9°` mean / `27.9°` Std), and stop-pedaling cutout from cruise is `324 ms` (because lowering `start_torque_override` to `300 mV` means decaying `held_torque` stays above `300 mV` slightly longer when your feet suddenly freeze; setting `param=45` (`450 mV`) cuts this to `182 ms` at `25.8°` mean delay).
+- Built binary [`build/M510RS_tuned.bin`](build/M510RS_tuned.bin): `154,904` bytes, `CRC16-XMODEM = 0xE341`, `SHA-256 = 02c6acdbb4dd16e9cb7199452e2f3a71b88b091d453921302f3935877d7a497f` (`165` verified patch entries across 5 `.rodata` descriptor tables + 5 Thumb-2 code sites).

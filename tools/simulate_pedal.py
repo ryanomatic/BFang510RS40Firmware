@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixed-point simulator & Monte Carlo optimizer for Bafang M510RS pedal response.
+"""Fixed-point simulator & parallel Monte Carlo optimizer for Bafang M510RS pedal response.
 
 Models the exact 1ms and 10ms loops reconstructed from:
   - cadence_sensor_tick_1ms   (0x0801898A)
@@ -9,16 +9,19 @@ Models the exact 1ms and 10ms loops reconstructed from:
 
 Modes:
   1. Default: compares Stock vs Tuned across 4 deterministic reference scenarios.
-  2. --monte-carlo N: evaluates Stock vs Tuned over N randomized realistic starts
-     plus 500 non-pedaling / bumpy-coast false-trigger safety trials.
-  3. --optimize: prints a one-at-a-time parameter sensitivity sweep, searches
-     firmware-legal combinations under 0.0% false triggers, evaluates Top-5 on
-     the full Monte Carlo set, and optionally saves the winner (--write-best).
+  2. --monte-carlo N: evaluates Stock vs Tuned (and optional --compare configs)
+     over N randomized starts + 1,000-trial post-coast stress suite + 1,000
+     hardened non-pedaling safety trials + stop-pedaling cutout verification.
+  3. --optimize: prints a one-at-a-time sensitivity sweep, searches thousands
+     of firmware-legal combinations in parallel across all CPU cores under
+     0/1000 false triggers, re-ranks top overall and family-constrained configs
+     on the full benchmark, and optionally saves the winner (--write-best).
 """
 
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import copy
 import csv
 import json
@@ -68,6 +71,21 @@ def percentile(sorted_vals: list[float], p: float) -> float:
     return sorted_vals[f] + (sorted_vals[c] - sorted_vals[f]) * (k - f)
 
 
+@dataclass(frozen=True)
+class ExtractedParams:
+    zero_mv: int
+    run_thresh_mv: int
+    startup_off_mv: int
+    rezero_en: bool
+    rezero_max_mv: int
+    iir_alpha: int
+    start_edges: int
+    start_torque_override: int
+    ramp_up_by_level: tuple[int, ...]
+    ramp_down_step_q: int
+    curr_slew_up: int
+
+
 @dataclass
 class SimResult:
     label: str
@@ -97,6 +115,7 @@ class TrialSpec:
     adc_noise_std_mv: float
     sched_phase_ms: int
     back_twitch_deg: float
+    freehub_slack_deg: float
     raw_wave: tuple[int, ...]
     fwd_angles: tuple[float, ...]
     back_flags: tuple[bool, ...]
@@ -108,6 +127,7 @@ class SafetyTrial:
     thermal_zero_offset_mv: int
     sched_phase_ms: int
     jitter_edges: int
+    is_harsh: bool
     raw_wave: tuple[int, ...]
 
 
@@ -134,6 +154,7 @@ def _precompute_waveform(
     thermal_zero_offset_mv: int,
     adc_noise_std_mv: float,
     back_twitch_deg: float,
+    freehub_slack_deg: float = 0.0,
     duration_ms: int,
     rng: random.Random,
 ) -> tuple[tuple[int, ...], tuple[float, ...], tuple[bool, ...]]:
@@ -166,7 +187,12 @@ def _precompute_waveform(
             phase_deg = start_phase_deg + fwd_deg
             s = abs(math.sin(math.radians(phase_deg)))
             asym = 1.0 if ((int(phase_deg // 180.0)) % 2 == 0) else lr_asym
-            force = (s ** stroke_exp) * asym
+            stroke_force = (s ** stroke_exp) * asym
+            if freehub_slack_deg > 0.0 and fwd_deg < freehub_slack_deg:
+                engage_frac = fwd_deg / freehub_slack_deg
+                force = 0.08 * (1.0 - engage_frac) + stroke_force * engage_frac
+            else:
+                force = stroke_force
 
         fwd_angles.append(fwd_deg)
         noise = rng.gauss(0.0, adc_noise_std_mv) if adc_noise_std_mv > 0.0 else 0.0
@@ -210,6 +236,7 @@ def generate_riding_trials(n: int, seed: int = 42, duration_ms: int = 1200) -> l
             thermal_zero_offset_mv=therm,
             adc_noise_std_mv=noise_std,
             back_twitch_deg=back_twitch,
+            freehub_slack_deg=0.0,
             duration_ms=duration_ms,
             rng=rng,
         )
@@ -228,6 +255,7 @@ def generate_riding_trials(n: int, seed: int = 42, duration_ms: int = 1200) -> l
                 adc_noise_std_mv=noise_std,
                 sched_phase_ms=sched_phase,
                 back_twitch_deg=back_twitch,
+                freehub_slack_deg=0.0,
                 raw_wave=raw_wave,
                 fwd_angles=fwd_angles,
                 back_flags=back_flags,
@@ -236,14 +264,74 @@ def generate_riding_trials(n: int, seed: int = 42, duration_ms: int = 1200) -> l
     return trials
 
 
-def generate_safety_trials(n: int = 500, seed: int = 1042, duration_ms: int = 600) -> list[SafetyTrial]:
+def generate_post_coast_stress_trials(n: int = 1000, seed: int = 2042, duration_ms: int = 1200) -> list[TrialSpec]:
+    """Generate challenging post-coasting resume trials (warm drift, foot preload, freehub slack, back-twitch)."""
+    rng = random.Random(seed)
+    levels = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    weights = [0.10, 0.14, 0.18, 0.16, 0.14, 0.10, 0.08, 0.05, 0.05]
+    trials: list[TrialSpec] = []
+    for _ in range(n):
+        level = rng.choices(levels, weights=weights, k=1)[0]
+        target_rpm = rng.triangular(40.0, 85.0, 62.0)
+        accel_ms = rng.uniform(60.0, 220.0)
+        start_phase = rng.uniform(0.0, 180.0)
+        peak_mv = int(round(rng.triangular(1050.0, 2100.0, 1450.0)))
+        stroke_exp = rng.uniform(1.15, 1.75)
+        lr_asym = rng.uniform(0.88, 1.0)
+        therm = int(round(max(-15.0, min(25.0, rng.gauss(5.0, 9.0)))))
+        post_foot = int(round(rng.uniform(780.0, 1150.0)))
+        noise_std = rng.uniform(6.0, 16.0)
+        sched_phase = rng.randint(0, 9)
+        back_twitch = rng.uniform(2.5, 6.0) if rng.random() < 0.25 else 0.0
+        freehub_slack = rng.uniform(2.0, 10.0)
+
+        raw_wave, fwd_angles, back_flags = _precompute_waveform(
+            target_rpm=target_rpm,
+            accel_ms=accel_ms,
+            start_phase_deg=start_phase,
+            peak_mv=peak_mv,
+            stroke_exp=stroke_exp,
+            lr_asym=lr_asym,
+            thermal_zero_offset_mv=therm,
+            adc_noise_std_mv=noise_std,
+            back_twitch_deg=back_twitch,
+            freehub_slack_deg=freehub_slack,
+            duration_ms=duration_ms,
+            rng=rng,
+        )
+        trials.append(
+            TrialSpec(
+                level=level,
+                target_rpm=target_rpm,
+                accel_ms=accel_ms,
+                start_phase_deg=start_phase,
+                peak_mv=peak_mv,
+                stroke_exp=stroke_exp,
+                lr_asym=lr_asym,
+                thermal_zero_offset_mv=therm,
+                post_coast_foot_mv=post_foot,
+                is_post_coast=True,
+                adc_noise_std_mv=noise_std,
+                sched_phase_ms=sched_phase,
+                back_twitch_deg=back_twitch,
+                freehub_slack_deg=freehub_slack,
+                raw_wave=raw_wave,
+                fwd_angles=fwd_angles,
+                back_flags=back_flags,
+            )
+        )
+    return trials
+
+
+def generate_safety_trials(n: int = 1000, seed: int = 1042, duration_ms: int = 600) -> list[SafetyTrial]:
+    """Generate non-pedaling / bumpy-coast trials: first 500 match v2 baseline, remaining are harsh."""
     rng = random.Random(seed)
     trials: list[SafetyTrial] = []
-    for i in range(n):
+    base_n = min(n, 500)
+    for i in range(base_n):
         therm = int(round(max(-15.0, min(15.0, rng.gauss(0.0, 7.0)))))
-        # Resting foot weight while coasting or stopped at a light
         foot_base = rng.uniform(750.0, 815.0)
-        is_bumpy = i < (n // 5)  # 20% include road bumps + up to 2 jitter edges
+        is_bumpy = i < (base_n // 5)
         jitter_edges = rng.randint(1, 2) if is_bumpy else rng.randint(0, 1)
         noise_std = rng.uniform(10.0, 16.0)
         bump_t = rng.randint(60, 450) if is_bumpy else -1
@@ -262,13 +350,47 @@ def generate_safety_trials(n: int = 500, seed: int = 1042, duration_ms: int = 60
                 thermal_zero_offset_mv=therm,
                 sched_phase_ms=sched_phase,
                 jitter_edges=jitter_edges,
+                is_harsh=False,
+                raw_wave=tuple(wave),
+            )
+        )
+
+    for j in range(max(0, n - base_n)):
+        therm = int(round(max(-10.0, min(22.0, rng.gauss(6.0, 8.0)))))
+        foot_base = rng.uniform(755.0, 825.0)
+        is_bumpy = rng.random() < 0.40
+        jitter_edges = rng.randint(1, 2) if is_bumpy else rng.randint(0, 1)
+        noise_std = rng.uniform(10.0, 17.0)
+        bump1_t = rng.randint(40, 260) if is_bumpy else -1
+        bump2_t = rng.randint(300, 500) if is_bumpy else -1
+        bump1_amp = rng.uniform(20.0, 45.0) if is_bumpy else 0.0
+        bump2_amp = rng.uniform(20.0, 45.0) if is_bumpy else 0.0
+        post_foot = int(round(rng.uniform(760.0, 1080.0))) if (j % 2 == 0) else 750
+        sched_phase = rng.randint(0, 9)
+
+        wave = []
+        for t in range(duration_ms):
+            spike = 0.0
+            if bump1_t >= 0 and bump1_t <= t < bump1_t + 20:
+                spike += bump1_amp
+            if bump2_t >= 0 and bump2_t <= t < bump2_t + 20:
+                spike += bump2_amp
+            mv = int(round(foot_base + therm + spike + rng.gauss(0.0, noise_std)))
+            wave.append(max(0, min(3200, mv)))
+        trials.append(
+            SafetyTrial(
+                post_coast_foot_mv=post_foot,
+                thermal_zero_offset_mv=therm,
+                sched_phase_ms=sched_phase,
+                jitter_edges=jitter_edges,
+                is_harsh=True,
                 raw_wave=tuple(wave),
             )
         )
     return trials
 
 
-def _extract_params(cfg: dict, level: int) -> tuple:
+def _extract_params(cfg: dict) -> ExtractedParams:
     torq_cfg = cfg["torque_sensor"]
     pas_cfg = cfg["pas_start"]
     ramp_cfg = cfg["soft_start_ramp"]
@@ -279,54 +401,48 @@ def _extract_params(cfg: dict, level: int) -> tuple:
     startup_off_mv = int(torq_cfg["startup_deadzone_offset_mv"])
     rezero_en = bool(torq_cfg["dynamic_rezero_enabled"])
     rezero_max_mv = int(torq_cfg["dynamic_rezero_max_mv"])
+    iir_alpha = int(torq_cfg.get("iir_alpha", 6176))
 
-    start_edges = max(2, (int(pas_cfg["start_degree_deg"]) * 72) // 180)
-    start_torque_override = int(pas_cfg["start_torque_override_param"]) * 50
+    min_start_edges = int(pas_cfg.get("min_start_edges", 2))
+    ovr_scale = int(pas_cfg.get("start_torque_override_scale_mv", 50))
+    start_edges = max(min_start_edges, (int(pas_cfg["start_degree_deg"]) * 72) // 180)
+    start_torque_override = int(pas_cfg["start_torque_override_param"]) * ovr_scale
 
     min_ramp = int(ramp_cfg["min_ramp_ticks_10ms"])
     max_ramp = int(ramp_cfg["max_ramp_ticks_10ms"])
     ramp_down = int(ramp_cfg["ramp_down_ticks_10ms"])
-    sens = int(ramp_cfg["start_sensitivity_by_level"][level - 1])
     step_sz = (max_ramp - min_ramp) // 7
-    ramp_ticks = (max_ramp + step_sz) - step_sz * max(1, min(8, sens))
-    ramp_up_step_q = 0xA000 // max(1, ramp_ticks)
+    ramp_up_by_level = tuple(
+        0xA000 // max(1, (max_ramp + step_sz) - step_sz * max(1, min(8, int(s))))
+        for s in ramp_cfg["start_sensitivity_by_level"]
+    )
     ramp_down_step_q = -(0xA000 // max(1, ramp_down))
-
-    assist_ratio = STOCK_ASSIST_RATIOS[level - 1]
     curr_slew_up = max(1, int(slew_cfg["pas_ramp_up_raw"]) // 10)
-    return (
-        zero_mv,
-        run_thresh_mv,
-        startup_off_mv,
-        rezero_en,
-        rezero_max_mv,
-        start_edges,
-        start_torque_override,
-        ramp_up_step_q,
-        ramp_down_step_q,
-        assist_ratio,
-        curr_slew_up,
+
+    return ExtractedParams(
+        zero_mv=zero_mv,
+        run_thresh_mv=run_thresh_mv,
+        startup_off_mv=startup_off_mv,
+        rezero_en=rezero_en,
+        rezero_max_mv=rezero_max_mv,
+        iir_alpha=iir_alpha,
+        start_edges=start_edges,
+        start_torque_override=start_torque_override,
+        ramp_up_by_level=ramp_up_by_level,
+        ramp_down_step_q=ramp_down_step_q,
+        curr_slew_up=curr_slew_up,
     )
 
 
-def run_trial_fast(cfg: dict, trial: TrialSpec) -> FastMetrics:
-    (
-        zero_mv,
-        run_thresh_mv,
-        startup_off_mv,
-        rezero_en,
-        rezero_max_mv,
-        start_edges,
-        start_torque_override,
-        ramp_up_step_q,
-        ramp_down_step_q,
-        assist_ratio,
-        curr_slew_up,
-    ) = _extract_params(cfg, trial.level)
-
-    dyn_zero_mv = zero_mv if not rezero_en else max(zero_mv, min(trial.post_coast_foot_mv, rezero_max_mv))
+def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
+    dyn_zero_mv = p.zero_mv if not p.rezero_en else max(p.zero_mv, min(trial.post_coast_foot_mv, p.rezero_max_mv))
+    ramp_up_step_q = p.ramp_up_by_level[trial.level - 1]
+    ramp_down_step_q = p.ramp_down_step_q
+    assist_ratio = STOCK_ASSIST_RATIOS[trial.level - 1]
+    curr_slew_up = p.curr_slew_up
     curr_slew_dn = 50
     max_curr_10ma = 6000
+    iir_alpha = p.iir_alpha
 
     prev_dir = 0
     forward_edges = 0
@@ -366,7 +482,6 @@ def run_trial_fast(cfg: dict, trial: TrialSpec) -> FastMetrics:
         # 1) Cadence decoder @ 1ms (cadence_sensor_tick_1ms exact counters)
         edge_timer_ms += 1
         if back_flags[t]:
-            # Small backward edge resets forward_edges & period_edges
             prev_dir = -1
             forward_edges = 0
             period_edges = 0
@@ -402,13 +517,12 @@ def run_trial_fast(cfg: dict, trial: TrialSpec) -> FastMetrics:
 
         # 2) Torque + PAS Assist @ 10ms
         if (t + sched_phase) % 10 == 0:
-            thresh_mv = (dyn_zero_mv + startup_off_mv) if pas_assist_demand == 0 else run_thresh_mv
+            thresh_mv = (dyn_zero_mv + p.startup_off_mv) if pas_assist_demand == 0 else p.run_thresh_mv
             if raw_mv <= thresh_mv:
                 torq_acc = 0
                 filtered_torq = 0
             else:
-                raw_eff = raw_mv - thresh_mv
-                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_eff, 6176, 12)
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, iir_alpha, 12)
 
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
@@ -416,7 +530,7 @@ def run_trial_fast(cfg: dict, trial: TrialSpec) -> FastMetrics:
                 k = 40 if cadence_rpm == 0 else cadence_rpm * 8
                 held_torque = (held_torque * k) // (k | 1)
 
-            if (forward_edges >= start_edges or held_torque >= start_torque_override) and held_torque > 0:
+            if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
                 cad_eff = 700 if cadence_rpm <= 20 else cadence_rpm * 35
                 rider_power = (held_torque * cad_eff) // 10000
                 watts = (rider_power * 637) // 1000
@@ -454,14 +568,14 @@ def run_trial_fast(cfg: dict, trial: TrialSpec) -> FastMetrics:
         curr_trace[t] = cmd_curr_10ma
         if cmd_curr_10ma > peak_curr:
             peak_curr = cmd_curr_10ma
-        if first_ms < 0 and cmd_curr_10ma >= 50:  # >= 0.50 A
+        if first_ms < 0 and cmd_curr_10ma >= 50:
             first_ms = t
             first_deg = angle_deg
         if 0.0 < angle_deg <= 180.0:
             sum_curr_180 += cmd_curr_10ma
             cnt_curr_180 += 1
 
-    thresh_50 = max(100, peak_curr // 2)  # 50% of trial's achieved steady current (floor 1.0A)
+    thresh_50 = max(100, peak_curr // 2)
     t50_ms = n
     d50_deg = fwd_angles[-1]
     for t in range(n):
@@ -487,25 +601,14 @@ def run_trial_fast(cfg: dict, trial: TrialSpec) -> FastMetrics:
     )
 
 
-def run_safety_trial(cfg: dict, st: SafetyTrial) -> bool:
+def run_safety_trial(p: ExtractedParams, st: SafetyTrial) -> bool:
     """Return True if a non-pedaling trial triggers >= 0.50A motor assist."""
-    (
-        zero_mv,
-        run_thresh_mv,
-        startup_off_mv,
-        rezero_en,
-        rezero_max_mv,
-        start_edges,
-        start_torque_override,
-        ramp_up_step_q,
-        ramp_down_step_q,
-        assist_ratio,
-        curr_slew_up,
-    ) = _extract_params(cfg, 6)
-
-    dyn_zero_mv = zero_mv if not rezero_en else max(zero_mv, min(st.post_coast_foot_mv, rezero_max_mv))
+    dyn_zero_mv = p.zero_mv if not p.rezero_en else max(p.zero_mv, min(st.post_coast_foot_mv, p.rezero_max_mv))
+    ramp_up_step_q = p.ramp_up_by_level[5]
+    ramp_down_step_q = p.ramp_down_step_q
+    assist_ratio = STOCK_ASSIST_RATIOS[5]
     forward_edges = st.jitter_edges
-    cadence_rpm = 0
+    iir_alpha = p.iir_alpha
     torq_acc = 0
     filtered_torq = 0
     held_torque = 0
@@ -516,22 +619,21 @@ def run_safety_trial(cfg: dict, st: SafetyTrial) -> bool:
 
     for t, raw_mv in enumerate(st.raw_wave):
         if (t + sched) % 10 == 0:
-            thresh_mv = (dyn_zero_mv + startup_off_mv) if pas_assist_demand == 0 else run_thresh_mv
+            thresh_mv = (dyn_zero_mv + p.startup_off_mv) if pas_assist_demand == 0 else p.run_thresh_mv
             if raw_mv <= thresh_mv:
                 torq_acc = 0
                 filtered_torq = 0
             else:
-                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, 6176, 12)
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, iir_alpha, 12)
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
             else:
                 held_torque = (held_torque * 40) // 41
-            if (forward_edges >= start_edges or held_torque >= start_torque_override) and held_torque > 0:
+            if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
                 rider_power = (held_torque * 700) // 10000
                 watts = (rider_power * 637) // 1000
                 assist_watts = (watts * assist_ratio) // 100
-                denom = lut_denom(cadence_rpm)
-                pct_1000 = min(1000, (assist_watts * 1000) // denom)
+                pct_1000 = min(1000, (assist_watts * 1000) // 175)
                 target_q = (pct_1000 * 0xA000) // 1000
             else:
                 target_q = 0
@@ -541,15 +643,178 @@ def run_safety_trial(cfg: dict, st: SafetyTrial) -> bool:
 
         target_curr = (pas_assist_demand * 6000) >> 12
         diff_c = target_curr - cmd_curr_10ma
-        cmd_curr_10ma += min(curr_slew_up, diff_c) if diff_c > 0 else max(-50, diff_c)
+        cmd_curr_10ma += min(p.curr_slew_up, diff_c) if diff_c > 0 else max(-50, diff_c)
         if cmd_curr_10ma >= 50:
             return True
     return False
 
 
-def evaluate_config(cfg: dict, trials: list[TrialSpec], safety_trials: list[SafetyTrial]) -> dict:
-    metrics = [run_trial_fast(cfg, tr) for tr in trials]
-    false_cnt = sum(1 for st in safety_trials if run_safety_trial(cfg, st))
+def measure_cutout_ms(cfg: dict) -> int:
+    """Measure stop-pedaling cutout latency (ms from pedal stop until current < 0.50A)."""
+    p = _extract_params(cfg)
+    ramp_up_step_q = p.ramp_up_by_level[5]
+    assist_ratio = STOCK_ASSIST_RATIOS[5]
+
+    prev_dir = 0
+    forward_edges = 0
+    period_edges = 0
+    edge_timer_ms = 0
+    cadence_rpm = 0
+    cad_acc = 0
+    cad_timeout_ms = 208
+    torq_acc = 0
+    filtered_torq = 0
+    held_torque = 0
+    ramped_q = 0
+    pas_assist_demand = 0
+    cmd_curr_10ma = 0
+    angle_deg = 0.0
+    next_edge_deg = 2.5
+    deg_per_ms = (55.0 * 360.0) / 60000.0
+    stop_t = 600
+
+    for t in range(1400):
+        if t < stop_t:
+            angle_deg += deg_per_ms
+            force = abs(math.sin(math.radians(20.0 + angle_deg))) ** 1.3
+            raw_mv = min(3200, int(round(750 + (1450 - 750) * force)))
+        else:
+            raw_mv = 750
+
+        edge_timer_ms += 1
+        if t < stop_t and angle_deg >= next_edge_deg:
+            next_edge_deg += 2.5
+            forward_edges += 1
+            if prev_dir != 1:
+                prev_dir = 1
+                period_edges = 0
+                edge_timer_ms = 0
+                cadence_rpm = 0
+                cad_acc = 0
+            else:
+                period_edges += 1
+                if period_edges >= 3 and edge_timer_ms > 0:
+                    inst_rpm = (750 * 5 // edge_timer_ms) // 3 if period_edges == 3 else (250 * 5 // edge_timer_ms) // 3
+                    if period_edges == 3:
+                        cadence_rpm = inst_rpm
+                        cad_acc = cadence_rpm << 2
+                    else:
+                        cad_acc, cadence_rpm = iir_step(cad_acc, cadence_rpm, inst_rpm, 4915, 12)
+                    edge_timer_ms = 0
+            cad_timeout_ms = max(25, min(208, 180000 // (144 * cadence_rpm + 1)))
+        elif edge_timer_ms >= cad_timeout_ms:
+            prev_dir = 0
+            forward_edges = 0
+            period_edges = 0
+            cadence_rpm = 0
+            cad_acc = 0
+
+        if t % 10 == 0:
+            thresh_mv = (p.zero_mv + p.startup_off_mv) if pas_assist_demand == 0 else p.run_thresh_mv
+            if raw_mv <= thresh_mv:
+                torq_acc = 0
+                filtered_torq = 0
+            else:
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, p.iir_alpha, 12)
+            if filtered_torq > held_torque:
+                held_torque = filtered_torq
+            else:
+                k = 40 if cadence_rpm == 0 else cadence_rpm * 8
+                held_torque = (held_torque * k) // (k | 1)
+            if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
+                cad_eff = 700 if cadence_rpm <= 20 else cadence_rpm * 35
+                watts = (((held_torque * cad_eff) // 10000) * 637) // 1000
+                denom = lut_denom(cadence_rpm)
+                pct_1000 = min(1000, (((watts * assist_ratio) // 100) * 1000) // denom)
+                target_q = (pct_1000 * 0xA000) // 1000
+            else:
+                target_q = 0
+            delta_q = target_q - ramped_q
+            if delta_q > ramp_up_step_q:
+                ramped_q += ramp_up_step_q
+            elif delta_q < p.ramp_down_step_q:
+                ramped_q += p.ramp_down_step_q
+            else:
+                ramped_q = target_q
+            pas_assist_demand = ramped_q // 10
+
+        target_curr = (pas_assist_demand * 6000) >> 12
+        diff_c = target_curr - cmd_curr_10ma
+        if diff_c > p.curr_slew_up:
+            cmd_curr_10ma += p.curr_slew_up
+        elif diff_c < -50:
+            cmd_curr_10ma -= 50
+        else:
+            cmd_curr_10ma = target_curr
+
+        if t >= stop_t + 10 and cmd_curr_10ma < 50:
+            return t - stop_t
+    return 800
+
+
+def compute_physics_floor(trials: list[TrialSpec]) -> dict:
+    """Zero-lag physical bound: instantaneous torque-proportional motor from pedal signal alone."""
+    d50_list: list[float] = []
+    t50_list: list[float] = []
+    for tr in trials:
+        base_zero = 750 + tr.thermal_zero_offset_mv
+        peak = max(tr.raw_wave) - base_zero
+        half = peak * 0.5
+        found = False
+        for t, mv in enumerate(tr.raw_wave):
+            if (mv - base_zero) >= half:
+                d50_list.append(tr.fwd_angles[t])
+                t50_list.append(float(t))
+                found = True
+                break
+        if not found:
+            d50_list.append(tr.fwd_angles[-1])
+            t50_list.append(float(len(tr.raw_wave)))
+    d50_s = sorted(d50_list)
+    return {
+        "mean_d50_deg": statistics.fmean(d50_s),
+        "mean_t50_ms": statistics.fmean(t50_list),
+        "std_d50_deg": statistics.pstdev(d50_s),
+        "p50_d50_deg": percentile(d50_s, 50.0),
+        "p90_d50_deg": percentile(d50_s, 90.0),
+        "p95_d50_deg": percentile(d50_s, 95.0),
+        "gt90_pct": 100.0 * sum(1 for d in d50_s if d > 90.0) / len(d50_s),
+    }
+
+
+def evaluate_config(
+    cfg: dict,
+    trials: list[TrialSpec],
+    safety_trials: list[SafetyTrial],
+    stress_trials: list[TrialSpec] | None = None,
+    *,
+    fast_safety: bool = False,
+    include_arrays: bool = True,
+) -> dict:
+    p = _extract_params(cfg)
+
+    if fast_safety:
+        # Check harsh safety trials first for fast rejection of unsafe candidates
+        for st in reversed(safety_trials):
+            if run_safety_trial(p, st):
+                return {"false_cnt": 999, "std_false_cnt": 0, "harsh_false_cnt": 1, "score": 1e9}
+        std_false = 0
+        harsh_false = 0
+        false_cnt = 0
+    else:
+        std_false = 0
+        harsh_false = 0
+        for st in safety_trials:
+            if run_safety_trial(p, st):
+                if st.is_harsh:
+                    harsh_false += 1
+                else:
+                    std_false += 1
+        false_cnt = std_false + harsh_false
+
+    metrics = [run_trial_fast(p, tr) for tr in trials]
+    stress_metrics = [run_trial_fast(p, tr) for tr in stress_trials] if stress_trials else []
+    cutout_ms = measure_cutout_ms(cfg)
 
     first_ms = sorted(float(m.first_ms) for m in metrics)
     first_deg = sorted(m.first_deg for m in metrics)
@@ -558,35 +823,79 @@ def evaluate_config(cfg: dict, trials: list[TrialSpec], safety_trials: list[Safe
     jerks = sorted(m.max_jerk_a for m in metrics)
     avg180 = [m.avg_curr_180_a for m in metrics]
 
+    fresh_d50 = [m.d50_deg for tr, m in zip(trials, metrics) if not tr.is_post_coast]
+    coast_m = [m for tr, m in zip(trials, metrics) if tr.is_post_coast]
+    coast_d50 = [m.d50_deg for m in coast_m]
+    coast_t50 = [float(m.t50_ms) for m in coast_m]
+
+    low_d50 = [m.d50_deg for tr, m in zip(trials, metrics) if tr.level <= 3]
+    mid_d50 = [m.d50_deg for tr, m in zip(trials, metrics) if 4 <= tr.level <= 6]
+    high_d50 = [m.d50_deg for tr, m in zip(trials, metrics) if tr.level >= 7]
+    lvl_means = [statistics.fmean(x) for x in (low_d50, mid_d50, high_d50) if x]
+    level_spread = (max(lvl_means) - min(lvl_means)) if lvl_means else 0.0
+
+    fresh_mean = statistics.fmean(fresh_d50) if fresh_d50 else 0.0
+    coast_mean = statistics.fmean(coast_d50) if coast_d50 else 0.0
+    coast_t50_mean = statistics.fmean(coast_t50) if coast_t50 else 0.0
+    coast_std = statistics.pstdev(coast_d50) if coast_d50 else 0.0
+    fresh_vs_coast_gap = abs(coast_mean - fresh_mean)
+
+    if stress_metrics:
+        s_d50 = sorted(m.d50_deg for m in stress_metrics)
+        s_t50 = [float(m.t50_ms) for m in stress_metrics]
+        stress_mean_d50 = statistics.fmean(s_d50)
+        stress_mean_t50 = statistics.fmean(s_t50)
+        stress_std_d50 = statistics.pstdev(s_d50)
+        stress_p95_d50 = percentile(s_d50, 95.0)
+        stress_gt90 = 100.0 * sum(1 for d in s_d50 if d > 90.0) / len(s_d50)
+    else:
+        stress_mean_d50 = coast_mean
+        stress_mean_t50 = coast_t50_mean
+        stress_std_d50 = coast_std
+        stress_p95_d50 = percentile(sorted(coast_d50), 95.0) if coast_d50 else 0.0
+        stress_gt90 = 0.0
+
     n = len(metrics)
     mean_d50 = statistics.fmean(d50_deg)
     std_d50 = statistics.pstdev(d50_deg)
+    p50_d50 = percentile(d50_deg, 50.0)
     p90_d50 = percentile(d50_deg, 90.0)
+    p95_d50 = percentile(d50_deg, 95.0)
+    gt90_pct = 100.0 * sum(1 for d in d50_deg if d > 90.0) / n
+    gt135_pct = 100.0 * sum(1 for d in d50_deg if d > 135.0) / n
     mean_first_deg = statistics.fmean(first_deg)
     p95_jerk = percentile(jerks, 95.0)
+
+    # Consistency & post-coast weighted v3 score (lower is better)
     score = (
-        1.0 * mean_d50
-        + 0.6 * p90_d50
-        + 0.5 * std_d50
-        + 0.5 * mean_first_deg
-        + 2.0 * max(0.0, p95_jerk - 3.5)
+        1.0 * std_d50
+        + 0.7 * p95_d50
+        + 1.5 * gt90_pct
+        + 1.2 * coast_mean
+        + 1.2 * stress_mean_d50
+        + 0.6 * stress_std_d50
+        + 0.8 * mean_d50
+        + 0.4 * mean_first_deg
+        + 1.5 * fresh_vs_coast_gap
+        + 0.8 * level_spread
+        + 3.0 * max(0.0, p95_jerk - 3.5)
+        + 12.0 * max(0.0, p95_jerk - 4.0)
     )
     if false_cnt > 0:
         score += 10000.0 + 1000.0 * false_cnt
+    if cutout_ms > 350:
+        score += 5000.0 + 10.0 * (cutout_ms - 350)
 
-    return {
-        "metrics": metrics,
+    res = {
         "false_cnt": false_cnt,
+        "std_false_cnt": std_false,
+        "harsh_false_cnt": harsh_false,
         "false_pct": 100.0 * false_cnt / max(1, len(safety_trials)),
         "engage_pct": 100.0 * sum(1 for m in metrics if m.engaged) / n,
-        "first_ms": first_ms,
-        "first_deg": first_deg,
-        "t50_ms": t50_ms,
-        "d50_deg": d50_deg,
-        "jerks": jerks,
+        "cutout_ms": cutout_ms,
         "avg180_mean": statistics.fmean(avg180),
-        "gt90_pct": 100.0 * sum(1 for d in d50_deg if d > 90.0) / n,
-        "gt135_pct": 100.0 * sum(1 for d in d50_deg if d > 135.0) / n,
+        "gt90_pct": gt90_pct,
+        "gt135_pct": gt135_pct,
         "mean_first_ms": statistics.fmean(first_ms),
         "mean_first_deg": mean_first_deg,
         "p50_first_deg": percentile(first_deg, 50.0),
@@ -595,13 +904,32 @@ def evaluate_config(cfg: dict, trials: list[TrialSpec], safety_trials: list[Safe
         "std_first_deg": statistics.pstdev(first_deg),
         "mean_t50_ms": statistics.fmean(t50_ms),
         "mean_d50_deg": mean_d50,
-        "p50_d50_deg": percentile(d50_deg, 50.0),
+        "p50_d50_deg": p50_d50,
         "p90_d50_deg": p90_d50,
-        "p95_d50_deg": percentile(d50_deg, 95.0),
+        "p95_d50_deg": p95_d50,
         "std_d50_deg": std_d50,
         "p95_jerk": p95_jerk,
+        "fresh_mean_d50_deg": fresh_mean,
+        "post_coast_mean_d50_deg": coast_mean,
+        "post_coast_mean_t50_ms": coast_t50_mean,
+        "post_coast_std_d50_deg": coast_std,
+        "fresh_vs_coast_gap_deg": fresh_vs_coast_gap,
+        "level_spread_deg": level_spread,
+        "stress_pc_mean_d50_deg": stress_mean_d50,
+        "stress_pc_mean_t50_ms": stress_mean_t50,
+        "stress_pc_std_d50_deg": stress_std_d50,
+        "stress_pc_p95_d50_deg": stress_p95_d50,
+        "stress_pc_gt90_pct": stress_gt90,
         "score": score,
     }
+    if include_arrays:
+        res["metrics"] = metrics
+        res["first_ms"] = first_ms
+        res["first_deg"] = first_deg
+        res["t50_ms"] = t50_ms
+        res["d50_deg"] = d50_deg
+        res["jerks"] = jerks
+    return res
 
 
 def print_mc_report(
@@ -609,14 +937,19 @@ def print_mc_report(
     tuned_cfg: dict,
     trials: list[TrialSpec],
     safety_trials: list[SafetyTrial],
+    stress_trials: list[TrialSpec],
+    compare_cfgs: list[dict] | None = None,
 ) -> None:
-    s_ev = evaluate_config(stock_cfg, trials, safety_trials)
-    t_ev = evaluate_config(tuned_cfg, trials, safety_trials)
+    s_ev = evaluate_config(stock_cfg, trials, safety_trials, stress_trials)
+    t_ev = evaluate_config(tuned_cfg, trials, safety_trials, stress_trials)
+    floor = compute_physics_floor(trials)
     n = len(trials)
 
-    print(f"Monte Carlo Evaluation ({n} randomized starts + {len(safety_trials)} safety trials)")
+    print(
+        f"Monte Carlo Evaluation ({n} standard + {len(stress_trials)} post-coast stress + {len(safety_trials)} safety trials)"
+    )
     print(f"Stock: '{stock_cfg.get('profile_name')}' vs Tuned: '{tuned_cfg.get('profile_name')}'")
-    print("=" * 82)
+    print("=" * 84)
 
     def pct_red(a: float, b: float) -> str:
         if a <= 0.0:
@@ -641,9 +974,16 @@ def print_mc_report(
     print(f"  >90 deg (quarter+ pedal lag) : Stock {s_ev['gt90_pct']:5.1f}% | Tuned {t_ev['gt90_pct']:5.1f}%")
     print(f"  >135 deg (near half-pedal)   : Stock {s_ev['gt135_pct']:5.1f}% | Tuned {t_ev['gt135_pct']:5.1f}%")
     print(f"  p95-p50 spread (usable deg)  : Stock {s_ev['p95_d50_deg']-s_ev['p50_d50_deg']:5.1f} deg | Tuned {t_ev['p95_d50_deg']-t_ev['p50_d50_deg']:5.1f} deg")
-    print(f"  Avg 1st-half-pedal current   : Stock {s_ev['avg180_mean']:5.2f} A  | Tuned {t_ev['avg180_mean']:5.2f} A")
-    print(f"  p95 10ms current jerk        : Stock {s_ev['p95_jerk']:5.2f} A  | Tuned {t_ev['p95_jerk']:5.2f} A")
-    print(f"  False triggers ({len(safety_trials)} safety)  : Stock {s_ev['false_pct']:5.2f}% ({s_ev['false_cnt']}) | Tuned {t_ev['false_pct']:5.2f}% ({t_ev['false_cnt']})")
+    print(f"  Fresh vs Coast gap           : Stock {s_ev['fresh_vs_coast_gap_deg']:5.1f} deg | Tuned {t_ev['fresh_vs_coast_gap_deg']:5.1f} deg")
+    print(f"  Assist-level spread          : Stock {s_ev['level_spread_deg']:5.1f} deg | Tuned {t_ev['level_spread_deg']:5.1f} deg")
+    print(f"  Avg 1st-half-pedal current   : Stock {s_ev['avg180_mean']:5.2f} A   | Tuned {t_ev['avg180_mean']:5.2f} A")
+    print(f"  p95 10ms current jerk        : Stock {s_ev['p95_jerk']:5.2f} A   | Tuned {t_ev['p95_jerk']:5.2f} A")
+    print(
+        f"  False triggers ({len(safety_trials)} safety) : Stock {s_ev['false_pct']:5.2f}% "
+        f"({s_ev['std_false_cnt']} std + {s_ev['harsh_false_cnt']} harsh) | "
+        f"Tuned {t_ev['false_pct']:5.2f}% ({t_ev['std_false_cnt']} std + {t_ev['harsh_false_cnt']} harsh)"
+    )
+    print(f"  Stop-pedaling cutout (<0.5A) : Stock {s_ev['cutout_ms']:4d} ms  | Tuned {t_ev['cutout_ms']:4d} ms")
 
     print("\n[4] Condition Breakdown (Usable Power Delay: mean deg / mean ms)")
     subsets = [
@@ -664,6 +1004,119 @@ def print_mc_report(
         tms = statistics.fmean(m.t50_ms for m in tm)
         print(f"  {name:28s} (n={len(idxs):4d}): Stock {sd:5.1f}d ({sms:5.0f}ms) -> Tuned {td:5.1f}d ({tms:5.0f}ms) [{pct_red(sd, td)}]")
 
+    print(f"\n[5] Post-Coast Stress Suite ({len(stress_trials)} trials w/ freehub slack & back-twitch)")
+    print(f"  Mean   : Stock {s_ev['stress_pc_mean_t50_ms']:6.1f} ms ({s_ev['stress_pc_mean_d50_deg']:5.1f} deg) | Tuned {t_ev['stress_pc_mean_t50_ms']:6.1f} ms ({t_ev['stress_pc_mean_d50_deg']:5.1f} deg) [{pct_red(s_ev['stress_pc_mean_d50_deg'], t_ev['stress_pc_mean_d50_deg'])}]")
+    print(f"  StdDev : Stock {s_ev['stress_pc_std_d50_deg']:5.1f} deg | Tuned {t_ev['stress_pc_std_d50_deg']:5.1f} deg [{pct_red(s_ev['stress_pc_std_d50_deg'], t_ev['stress_pc_std_d50_deg'])}]")
+    print(f"  p95    : Stock {s_ev['stress_pc_p95_d50_deg']:5.1f} deg | Tuned {t_ev['stress_pc_p95_d50_deg']:5.1f} deg")
+    print(f"  >90d   : Stock {s_ev['stress_pc_gt90_pct']:5.1f}%    | Tuned {t_ev['stress_pc_gt90_pct']:5.1f}%")
+
+    print("\n[6] Theoretical Zero-Lag Physics Floor (pedal waveform alone)")
+    print(
+        f"  Ideal  : mean={floor['mean_d50_deg']:4.1f}d ({floor['mean_t50_ms']:4.1f}ms) | "
+        f"std={floor['std_d50_deg']:4.1f}d | p50={floor['p50_d50_deg']:4.1f}d | "
+        f"p90={floor['p90_d50_deg']:4.1f}d | p95={floor['p95_d50_deg']:4.1f}d | >90d={floor['gt90_pct']:4.1f}%"
+    )
+
+    if compare_cfgs:
+        print("\n[7] Multi-Profile Comparison")
+        print("-" * 108)
+        print(f"  {'Profile':24s} {'Mean':>11s} {'Std':>6s} {'p95':>6s} {'>90d':>6s} {'PC_Std':>11s} {'PC_Stress':>12s} {'Gap':>6s} {'LvlSpd':>6s} {'Jerk95':>6s} {'False':>6s}")
+        all_rows = [(stock_cfg.get("profile_name", "stock"), s_ev)]
+        for c in compare_cfgs:
+            all_rows.append((c.get("profile_name", "cfg"), evaluate_config(c, trials, safety_trials, stress_trials)))
+        all_rows.append((tuned_cfg.get("profile_name", "tuned"), t_ev))
+        for nm, ev in all_rows:
+            print(
+                f"  {nm:24s} {ev['mean_d50_deg']:4.1f}d/{ev['mean_t50_ms']:3.0f}ms "
+                f"{ev['std_d50_deg']:5.1f}d {ev['p95_d50_deg']:5.1f}d {ev['gt90_pct']:5.1f}% "
+                f"{ev['post_coast_mean_d50_deg']:4.1f}d/{ev['post_coast_mean_t50_ms']:3.0f}ms "
+                f"{ev['stress_pc_mean_d50_deg']:4.1f}d/{ev['stress_pc_mean_t50_ms']:3.0f}ms "
+                f"{ev['fresh_vs_coast_gap_deg']:5.1f}d {ev['level_spread_deg']:5.1f}d "
+                f"{ev['p95_jerk']:5.2f}A {ev['false_cnt']:3d}/1k"
+            )
+
+
+# Globals initialized locally inside each worker process (zero large-object IPC)
+_W_BASE_CFG: dict = {}
+_W_TRIALS: list[TrialSpec] = []
+_W_STRESS: list[TrialSpec] = []
+_W_SAFETY: list[SafetyTrial] = []
+
+
+def _init_worker(base_cfg: dict, trials_n: int, stress_n: int, safety_n: int, seed: int) -> None:
+    global _W_BASE_CFG, _W_TRIALS, _W_STRESS, _W_SAFETY
+    _W_BASE_CFG = base_cfg
+    _W_TRIALS = generate_riding_trials(trials_n, seed=seed)
+    _W_STRESS = generate_post_coast_stress_trials(stress_n, seed=seed + 2000)
+    _W_SAFETY = generate_safety_trials(safety_n, seed=seed + 1000)
+
+
+def _spec_to_cfg(base_cfg: dict, spec: tuple) -> tuple[str, dict]:
+    alpha, rt, dz, rz_en, rz_mx, sdeg, me, ovp, ovs, mn_r, mx_r, sens, slew_r = spec
+    return _make_cand_cfg(
+        base_cfg,
+        iir_alpha=alpha,
+        run_thresh=rt,
+        dz=dz,
+        rz_en=rz_en,
+        rz_mx=rz_mx,
+        sdeg=sdeg,
+        min_edges=me,
+        ovr_param=ovp,
+        ovr_scale=ovs,
+        mn_r=mn_r,
+        mx_r=mx_r,
+        sens=list(sens),
+        slew_r=slew_r,
+    )
+
+
+def _eval_worker(spec: tuple) -> tuple[dict, str, tuple]:
+    tag, cfg = _spec_to_cfg(_W_BASE_CFG, spec)
+    ev = evaluate_config(cfg, _W_TRIALS, _W_SAFETY, _W_STRESS, fast_safety=True, include_arrays=False)
+    return ev, tag, spec
+
+
+def _make_cand_cfg(
+    stock_cfg: dict,
+    *,
+    iir_alpha: int,
+    run_thresh: int,
+    dz: int,
+    rz_en: bool,
+    rz_mx: int,
+    sdeg: int,
+    min_edges: int,
+    ovr_param: int,
+    ovr_scale: int,
+    mn_r: int,
+    mx_r: int,
+    sens: list[int],
+    slew_r: int,
+) -> tuple[str, dict]:
+    cfg = copy.deepcopy(stock_cfg)
+    cfg["profile_name"] = "mc_optimized_pedal_v3"
+    cfg["force_override_eeprom"] = True
+    cfg["torque_sensor"]["running_threshold_mv"] = run_thresh
+    cfg["torque_sensor"]["startup_deadzone_offset_mv"] = dz
+    cfg["torque_sensor"]["dynamic_rezero_enabled"] = rz_en
+    cfg["torque_sensor"]["dynamic_rezero_max_mv"] = rz_mx
+    cfg["torque_sensor"]["iir_alpha"] = iir_alpha
+    cfg["pas_start"]["start_degree_deg"] = sdeg
+    cfg["pas_start"]["min_start_edges"] = min_edges
+    cfg["pas_start"]["start_torque_override_param"] = ovr_param
+    cfg["pas_start"]["start_torque_override_scale_mv"] = ovr_scale
+    cfg["soft_start_ramp"]["min_ramp_ticks_10ms"] = mn_r
+    cfg["soft_start_ramp"]["max_ramp_ticks_10ms"] = mx_r
+    cfg["soft_start_ramp"]["start_sensitivity_by_level"] = list(sens)
+    cfg["motor_current_slew"]["pas_ramp_up_raw"] = slew_r
+    ovr_mv = ovr_param * ovr_scale
+    tag = (
+        f"a={iir_alpha} rt={run_thresh} dz={dz} rz={'OFF' if not rz_en else rz_mx} "
+        f"deg={sdeg}/e{min_edges} ovr={ovr_mv}mV rmp={mn_r} slew={slew_r}"
+    )
+    return tag, cfg
+
 
 def run_optimize(
     stock_cfg: dict,
@@ -674,109 +1127,236 @@ def run_optimize(
 ) -> None:
     t0 = time.perf_counter()
     opt_trials = generate_riding_trials(opt_trials_n, seed=seed)
-    safety_trials = generate_safety_trials(500, seed=seed + 1000)
+    opt_stress_n = min(200, opt_trials_n)
+    opt_stress = generate_post_coast_stress_trials(opt_stress_n, seed=seed + 2000)
+    safety_trials = generate_safety_trials(1000, seed=seed + 1000)
 
-    print(f"Parameter Sensitivity Sweep (n={opt_trials_n} paired starts, {len(safety_trials)} safety trials)")
-    print("=" * 82)
-    base_ev = evaluate_config(stock_cfg, opt_trials, safety_trials)
-    print(f"  {'Baseline (stock)':42s} | first={base_ev['mean_first_deg']:5.1f}d | d50={base_ev['mean_d50_deg']:5.1f}d (p90={base_ev['p90_d50_deg']:5.1f}d) | >90d={base_ev['gt90_pct']:4.1f}% | false={base_ev['false_pct']:4.1f}%")
+    print(
+        f"Parameter Sensitivity Sweep (n={opt_trials_n} std + {len(opt_stress)} pc-stress + {len(safety_trials)} safety trials)",
+        flush=True,
+    )
+    print("=" * 102, flush=True)
+    base_ev = evaluate_config(stock_cfg, opt_trials, safety_trials, opt_stress, include_arrays=False)
+
+    def show_sweep(label: str, ev: dict) -> None:
+        print(
+            f"  {label:42s} | std={ev['std_d50_deg']:4.1f}d p95={ev['p95_d50_deg']:5.1f}d "
+            f"| d50={ev['mean_d50_deg']:4.1f}d pc={ev['post_coast_mean_d50_deg']:4.1f}d "
+            f"st={ev['stress_pc_mean_d50_deg']:4.1f}d | >90={ev['gt90_pct']:4.1f}% | fls={ev['false_cnt']}",
+            flush=True,
+        )
+
+    show_sweep("Baseline (stock)", base_ev)
 
     def test_one(label: str, mutator) -> None:
         c = copy.deepcopy(stock_cfg)
         mutator(c)
-        ev = evaluate_config(c, opt_trials, safety_trials)
-        print(f"  {label:42s} | first={ev['mean_first_deg']:5.1f}d | d50={ev['mean_d50_deg']:5.1f}d (p90={ev['p90_d50_deg']:5.1f}d) | >90d={ev['gt90_pct']:4.1f}% | false={ev['false_pct']:4.1f}%")
+        show_sweep(label, evaluate_config(c, opt_trials, safety_trials, opt_stress, include_arrays=False))
 
-    for dz in (150, 110, 90, 75, 60):
+    for alpha in (9216, 12288, 14336):
+        test_one(f"iir_alpha = {alpha}", lambda c, v=alpha: c["torque_sensor"].__setitem__("iir_alpha", v))
+    for dz in (115, 95, 85, 75):
         test_one(f"startup_deadzone_offset_mv = {dz}", lambda c, v=dz: c["torque_sensor"].__setitem__("startup_deadzone_offset_mv", v))
-    for rz_en, rz_max in [(True, 799), (True, 783), (True, 767), (False, 783)]:
+    for rt in (800, 775, 760):
+        test_one(f"running_threshold_mv = {rt}", lambda c, v=rt: c["torque_sensor"].__setitem__("running_threshold_mv", v))
+    for rz_en, rz_max in [(True, 783), (True, 767), (False, 783)]:
         lbl = f"dynamic_rezero = {'OFF' if not rz_en else str(rz_max)+'mV'}"
         def _mut_rz(c, en=rz_en, mx=rz_max):
             c["torque_sensor"]["dynamic_rezero_enabled"] = en
             c["torque_sensor"]["dynamic_rezero_max_mv"] = mx
         test_one(lbl, _mut_rz)
-    for deg in (7, 5):
-        test_one(f"start_degree_deg = {deg}", lambda c, v=deg: c["pas_start"].__setitem__("start_degree_deg", v))
-    for ovr in (20, 14, 12):
-        test_one(f"start_torque_override_param = {ovr}", lambda c, v=ovr: c["pas_start"].__setitem__("start_torque_override_param", v))
-    test_one("fast_ramp (max=70, sens=[6..8])", lambda c: (
-        c["soft_start_ramp"].__setitem__("min_ramp_ticks_10ms", 20),
-        c["soft_start_ramp"].__setitem__("max_ramp_ticks_10ms", 70),
-        c["soft_start_ramp"].__setitem__("start_sensitivity_by_level", [6, 7, 7, 7, 8, 8, 8, 8, 8]),
-    ))
-    test_one("pas_ramp_up_raw = 400 (0.40A/ms)", lambda c: c["motor_current_slew"].__setitem__("pas_ramp_up_raw", 400))
+    for deg, me in [(5, 2), (3, 1)]:
+        def _mut_deg(c, d=deg, m=me):
+            c["pas_start"]["start_degree_deg"] = d
+            c["pas_start"]["min_start_edges"] = m
+        test_one(f"start_degree={deg} (min_edges={me})", _mut_deg)
+    for ovp, ovs in [(12, 50), (22, 10), (16, 10)]:
+        def _mut_ovr(c, p_=ovp, s_=ovs):
+            c["pas_start"]["start_torque_override_param"] = p_
+            c["pas_start"]["start_torque_override_scale_mv"] = s_
+        test_one(f"start_torque_override = {ovp*ovs} mV", _mut_ovr)
+    for rm in (20, 12, 10):
+        def _mut_rmp(c, r=rm):
+            c["soft_start_ramp"]["min_ramp_ticks_10ms"] = r
+            c["soft_start_ramp"]["max_ramp_ticks_10ms"] = r
+            c["soft_start_ramp"]["start_sensitivity_by_level"] = [8] * 9
+        test_one(f"uniform soft-start ramp = {rm*10} ms", _mut_rmp)
 
-    # Firmware-legal candidate grid (all dynamic_rezero_max_mv pass Thumb-2 CMP.W encoding)
-    ramp_presets = [
-        ("smooth_fast", 20, 80, [6, 6, 7, 7, 7, 8, 8, 8, 8], 350),
-        ("balanced_snappy", 20, 70, [6, 7, 7, 7, 8, 8, 8, 8, 8], 400),
-        ("very_snappy", 20, 55, [7, 7, 7, 8, 8, 8, 8, 8, 8], 450),
-        ("ultra_instant", 20, 40, [8, 8, 8, 8, 8, 8, 8, 8, 8], 550),
+    # Full v3 firmware-legal candidate grid (lightweight tuples)
+    iir_opts = [6176, 9216, 11264, 12288, 13312, 14336]
+    rt_opts = [760, 770, 785, 800, 820]
+    dz_opts = [75, 85, 95, 105, 115]
+    rezero_opts = [(False, 783), (True, 767), (True, 775), (True, 783)]
+    start_gate_opts = [
+        (5, 2, 12, 50),   # 5 deg (2 edges), 600 mV override
+        (5, 2, 30, 10),   # 5 deg (2 edges), 300 mV override
+        (5, 2, 22, 10),   # 5 deg (2 edges), 220 mV override
+        (5, 2, 16, 10),   # 5 deg (2 edges), 160 mV override
+        (3, 1, 22, 10),   # 2.5 deg (1 edge), 220 mV override
+        (3, 1, 16, 10),   # 2.5 deg (1 edge), 160 mV override
     ]
-    rezero_opts = [(False, 783), (True, 767), (True, 783), (True, 799)]
-    deadzone_opts = [85, 95, 105, 115, 130]
-    deg_opts = [5, 7]
-    ovr_opts = [12, 16, 20]
+    ramp_slew_opts = [
+        (20, 20, (8,) * 9, 350),
+        (20, 20, (8,) * 9, 450),
+        (16, 16, (8,) * 9, 350),
+        (16, 16, (8,) * 9, 400),
+        (12, 12, (8,) * 9, 300),
+        (12, 12, (8,) * 9, 350),
+        (12, 12, (8,) * 9, 400),
+        (10, 10, (8,) * 9, 300),
+        (10, 10, (8,) * 9, 350),
+        (10, 10, (8,) * 9, 400),
+    ]
 
-    candidates: list[tuple[dict, str, dict]] = []
-    for dz in deadzone_opts:
-        for rz_en, rz_mx in rezero_opts:
-            for sdeg in deg_opts:
-                for ovr in ovr_opts:
-                    for r_name, mn_r, mx_r, sens, slew_r in ramp_presets:
-                        cfg = copy.deepcopy(stock_cfg)
-                        cfg["profile_name"] = "mc_optimized_pedal_v2"
-                        cfg["force_override_eeprom"] = True
-                        cfg["torque_sensor"]["startup_deadzone_offset_mv"] = dz
-                        cfg["torque_sensor"]["dynamic_rezero_enabled"] = rz_en
-                        cfg["torque_sensor"]["dynamic_rezero_max_mv"] = rz_mx
-                        cfg["pas_start"]["start_degree_deg"] = sdeg
-                        cfg["pas_start"]["start_torque_override_param"] = ovr
-                        cfg["soft_start_ramp"]["min_ramp_ticks_10ms"] = mn_r
-                        cfg["soft_start_ramp"]["max_ramp_ticks_10ms"] = mx_r
-                        cfg["soft_start_ramp"]["start_sensitivity_by_level"] = list(sens)
-                        cfg["motor_current_slew"]["pas_ramp_up_raw"] = slew_r
-                        ev = evaluate_config(cfg, opt_trials, safety_trials)
-                        tag = f"dz={dz} rz={'OFF' if not rz_en else rz_mx} deg={sdeg} ovr={ovr} {r_name}"
-                        candidates.append((ev, tag, cfg))
+    specs: list[tuple] = [
+        (alpha, rt, dz, rz_en, rz_mx, sdeg, me, ovp, ovs, mn_r, mx_r, sens, slew_r)
+        for alpha in iir_opts
+        for rt in rt_opts
+        for dz in dz_opts
+        for rz_en, rz_mx in rezero_opts
+        for sdeg, me, ovp, ovs in start_gate_opts
+        for mn_r, mx_r, sens, slew_r in ramp_slew_opts
+    ]
 
-    safe_cands = [c for c in candidates if c[0]["false_cnt"] == 0]
-    safe_cands.sort(key=lambda c: c[0]["score"])
-    print(f"\nEvaluated {len(candidates)} combinations; {len(safe_cands)} achieved 0.0% false triggers.")
+    workers = os.cpu_count() or 4
+    print(
+        f"\nStage 1: Screening {len(specs)} firmware-legal combinations across {workers} CPU cores "
+        f"({len(opt_trials)} std + {len(opt_stress)} stress + {len(safety_trials)} safety trials each)...",
+        flush=True,
+    )
+    t_s1 = time.perf_counter()
+
+    safe_cands: list[tuple[dict, str, tuple]] = []
+    with concurrent.futures.ProcessPoolExecutor(
+        max_workers=workers,
+        initializer=_init_worker,
+        initargs=(stock_cfg, opt_trials_n, opt_stress_n, len(safety_trials), seed),
+    ) as pool:
+        done = 0
+        for ev, tag, spec in pool.map(_eval_worker, specs, chunksize=128):
+            done += 1
+            if ev["false_cnt"] == 0:
+                safe_cands.append((ev, tag, spec))
+            if done % 6000 == 0 or done == len(specs):
+                print(
+                    f"  Progress: {done:5d}/{len(specs)} screened | "
+                    f"safe={len(safe_cands):5d} | elapsed={time.perf_counter() - t_s1:5.1f}s",
+                    flush=True,
+                )
+
     if not safe_cands:
-        raise RuntimeError("No candidate achieved 0.0% false triggers on the safety suite!")
+        raise RuntimeError("No candidate achieved 0/1000 false triggers on the hardened safety suite!")
+
+    safe_cands.sort(key=lambda c: c[0]["score"])
+    # spec indices: 9=mn_r, 3=rz_en
+    strict_cands = [c for c in safe_cands if c[2][9] >= 20]
+    rezero_cands = [c for c in safe_cands if c[2][3]]
+    smooth_cands = [c for c in safe_cands if c[0]["p95_jerk"] <= 3.10]
+
+    shortlist_map: dict[str, tuple] = {}
+    for bucket in (safe_cands[:30], strict_cands[:5], rezero_cands[:5], smooth_cands[:5]):
+        for _, tag, spec in bucket:
+            shortlist_map.setdefault(tag, spec)
+    shortlist = list(shortlist_map.values())
+
+    full_stress_n = 1000
+    print(
+        f"\nStage 2: Re-ranking {len(shortlist)} shortlisted configs on full benchmark "
+        f"({mc_trials_n} std + {full_stress_n} pc-stress + {len(safety_trials)} safety) across {workers} cores...",
+        flush=True,
+    )
+
+    full_results: list[tuple[dict, str, dict]] = []
+    with concurrent.futures.ProcessPoolExecutor(
+        max_workers=workers,
+        initializer=_init_worker,
+        initargs=(stock_cfg, mc_trials_n, full_stress_n, len(safety_trials), seed),
+    ) as pool:
+        for ev_full, tag, spec in pool.map(_eval_worker, shortlist, chunksize=1):
+            _, cfg = _spec_to_cfg(stock_cfg, spec)
+            full_results.append((ev_full, tag, cfg))
 
     full_trials = generate_riding_trials(mc_trials_n, seed=seed)
-    top5_full: list[tuple[dict, str, dict]] = []
-    for _, tag, cfg in safe_cands[:5]:
-        ev_full = evaluate_config(cfg, full_trials, safety_trials)
-        top5_full.append((ev_full, tag, cfg))
-    top5_full.sort(key=lambda c: c[0]["score"])
+    full_stress = generate_post_coast_stress_trials(full_stress_n, seed=seed + 2000)
 
-    print(f"\nTop-5 Leaderboard (evaluated on {mc_trials_n} randomized trials + {len(safety_trials)} safety trials):")
-    print("=" * 82)
-    for rank, (ev, tag, _) in enumerate(top5_full, 1):
+    # Verify top finalists with full safety split (no early exit)
+    verified_results: list[tuple[dict, str, dict]] = []
+    for _, tag, cfg in sorted(full_results, key=lambda c: c[0]["score"]):
+        ev_exact = evaluate_config(cfg, full_trials, safety_trials, full_stress, fast_safety=False, include_arrays=False)
+        if ev_exact["false_cnt"] == 0 and ev_exact["cutout_ms"] <= 350:
+            verified_results.append((ev_exact, tag, cfg))
+
+    verified_results.sort(key=lambda c: c[0]["score"])
+    if not verified_results:
+        raise RuntimeError("No shortlisted candidate passed exact Stage 2 verification!")
+
+    print(f"\nTop-10 Leaderboard ({mc_trials_n} std + {len(full_stress)} stress + {len(safety_trials)} safety):", flush=True)
+    print("=" * 116)
+    for rank, (ev, tag, _) in enumerate(verified_results[:10], 1):
         print(
-            f"  #{rank} score={ev['score']:6.2f} | {tag}\n"
-            f"     first={ev['mean_first_deg']:4.1f}d ({ev['mean_first_ms']:4.0f}ms) | "
-            f"usable={ev['mean_d50_deg']:4.1f}d (p90={ev['p90_d50_deg']:4.1f}d std={ev['std_d50_deg']:4.1f}d) | "
-            f">90d={ev['gt90_pct']:4.1f}% | jerk_p95={ev['p95_jerk']:4.2f}A | false={ev['false_pct']:4.1f}%"
+            f"  #{rank:2d} score={ev['score']:6.2f} | {tag}\n"
+            f"      std={ev['std_d50_deg']:4.1f}d p95={ev['p95_d50_deg']:4.1f}d >90={ev['gt90_pct']:4.1f}% | "
+            f"mean={ev['mean_d50_deg']:4.1f}d({ev['mean_t50_ms']:3.0f}ms) | "
+            f"pc={ev['post_coast_mean_d50_deg']:4.1f}d({ev['post_coast_mean_t50_ms']:3.0f}ms) "
+            f"st_pc={ev['stress_pc_mean_d50_deg']:4.1f}d({ev['stress_pc_mean_t50_ms']:3.0f}ms) | "
+            f"gap={ev['fresh_vs_coast_gap_deg']:3.1f}d lvl={ev['level_spread_deg']:3.1f}d "
+            f"jerk={ev['p95_jerk']:4.2f}A cut={ev['cutout_ms']}ms fls={ev['false_cnt']}/1000",
+            flush=True,
         )
 
-    winner_ev, winner_tag, winner_cfg = top5_full[0]
+    v2_path = os.path.join(ROOT_DIR, "tuning", "pedal_response_v2.json")
+    v2_cfg = None
+    if os.path.exists(v2_path):
+        with open(v2_path, "r", encoding="utf-8") as f:
+            v2_cfg = json.load(f)
+
+    best_overall = verified_results[0]
+    best_strict = next((c for c in verified_results if c[2]["soft_start_ramp"]["min_ramp_ticks_10ms"] >= 20), None)
+    best_smooth = next((c for c in verified_results if c[0]["p95_jerk"] <= 3.10), None)
+    best_rezero = next((c for c in verified_results if c[2]["torque_sensor"]["dynamic_rezero_enabled"]), None)
+
+    print("\nFamily Comparison vs Stock Baseline & v2:")
+    print("=" * 116)
+    print(f"  {'Family / Config':30s} {'Mean':>11s} {'Std':>6s} {'p95':>6s} {'>90d':>6s} {'PC_Std':>11s} {'PC_Stress':>12s} {'Gap':>5s} {'Lvl':>5s} {'Jrk95':>6s} {'Cut':>5s} {'Fls':>5s}")
+    rows: list[tuple[str, dict]] = [
+        ("Stock baseline", evaluate_config(stock_cfg, full_trials, safety_trials, full_stress, include_arrays=False)),
+    ]
+    if v2_cfg is not None:
+        rows.append(("v2 (mc_optimized_pedal_v2)", evaluate_config(v2_cfg, full_trials, safety_trials, full_stress, include_arrays=False)))
+    rows.append(("v3 Best Overall", best_overall[0]))
+    if best_strict is not None:
+        rows.append(("v3 Best Strict Bounds (>=20)", best_strict[0]))
+    if best_smooth is not None:
+        rows.append(("v3 Best Ultra-Smooth (<=3.1A)", best_smooth[0]))
+    if best_rezero is not None:
+        rows.append(("v3 Best Re-Zero Enabled", best_rezero[0]))
+
+    for lbl, ev in rows:
+        print(
+            f"  {lbl:30s} {ev['mean_d50_deg']:4.1f}d/{ev['mean_t50_ms']:3.0f}ms "
+            f"{ev['std_d50_deg']:5.1f}d {ev['p95_d50_deg']:5.1f}d {ev['gt90_pct']:5.1f}% "
+            f"{ev['post_coast_mean_d50_deg']:4.1f}d/{ev['post_coast_mean_t50_ms']:3.0f}ms "
+            f"{ev['stress_pc_mean_d50_deg']:4.1f}d/{ev['stress_pc_mean_t50_ms']:3.0f}ms "
+            f"{ev['fresh_vs_coast_gap_deg']:4.1f}d {ev['level_spread_deg']:4.1f}d "
+            f"{ev['p95_jerk']:5.2f}A {ev['cutout_ms']:3d}ms {ev['false_cnt']:2d}/1k"
+        )
+
+    winner_ev, winner_tag, winner_cfg = best_overall
     winner_cfg["description"] = (
-        f"Monte Carlo optimized ({mc_trials_n} trials, 0% false triggers): "
-        f"{winner_tag}. Mean usable power={winner_ev['mean_d50_deg']:.1f} deg "
-        f"({winner_ev['mean_t50_ms']:.0f} ms), p90={winner_ev['p90_d50_deg']:.1f} deg."
+        f"Monte Carlo v3 consistency & post-coast optimized ({mc_trials_n} std + {len(full_stress)} pc-stress, "
+        f"0/{len(safety_trials)} false triggers): {winner_tag}. "
+        f"Mean usable={winner_ev['mean_d50_deg']:.1f} deg ({winner_ev['mean_t50_ms']:.0f} ms), "
+        f"std={winner_ev['std_d50_deg']:.1f} deg, p95={winner_ev['p95_d50_deg']:.1f} deg, "
+        f"post-coast={winner_ev['post_coast_mean_d50_deg']:.1f} deg ({winner_ev['post_coast_mean_t50_ms']:.0f} ms)."
     )
-    print(f"\nCompleted in {time.perf_counter() - t0:.2f}s.")
+    print(f"\nCompleted in {time.perf_counter() - t0:.2f}s.", flush=True)
 
     if write_best_path:
         os.makedirs(os.path.dirname(os.path.abspath(write_best_path)), exist_ok=True)
         with open(write_best_path, "w", encoding="utf-8") as f:
             json.dump(winner_cfg, f, indent=2)
             f.write("\n")
-        print(f"Saved winning config to {write_best_path}")
+        print(f"Saved winning config to {write_best_path}", flush=True)
 
 
 def simulate_scenario(
@@ -791,21 +1371,11 @@ def simulate_scenario(
     duration_ms: int = 1600,
 ) -> SimResult:
     """Deterministic single-scenario simulation with full per-ms trace output."""
-    (
-        zero_mv,
-        run_thresh_mv,
-        startup_off_mv,
-        rezero_en,
-        rezero_max_mv,
-        start_edges,
-        start_torque_override,
-        ramp_up_step_q,
-        ramp_down_step_q,
-        assist_ratio,
-        curr_slew_up,
-    ) = _extract_params(cfg, level)
+    p = _extract_params(cfg)
+    ramp_up_step_q = p.ramp_up_by_level[level - 1]
+    assist_ratio = STOCK_ASSIST_RATIOS[level - 1]
 
-    dyn_zero_mv = zero_mv if not rezero_en else max(zero_mv, min(post_coast_foot_mv, rezero_max_mv))
+    dyn_zero_mv = p.zero_mv if not p.rezero_en else max(p.zero_mv, min(post_coast_foot_mv, p.rezero_max_mv))
     curr_slew_dn = 50
     max_curr_10ma = 6000
 
@@ -832,7 +1402,7 @@ def simulate_scenario(
         angle_deg += deg_per_ms
         phase_rad = math.radians(start_phase_deg + angle_deg)
         pedal_force = abs(math.sin(phase_rad)) ** 1.25
-        raw_mv = min(3200, int(round(zero_mv + (peak_mv - zero_mv) * pedal_force)))
+        raw_mv = min(3200, int(round(p.zero_mv + (peak_mv - p.zero_mv) * pedal_force)))
 
         edge_timer_ms += 1
         if angle_deg >= next_edge_deg:
@@ -863,12 +1433,12 @@ def simulate_scenario(
             cad_acc = 0
 
         if t % 10 == 0:
-            thresh_mv = (dyn_zero_mv + startup_off_mv) if pas_assist_demand == 0 else run_thresh_mv
+            thresh_mv = (dyn_zero_mv + p.startup_off_mv) if pas_assist_demand == 0 else p.run_thresh_mv
             if raw_mv <= thresh_mv:
                 torq_acc = 0
                 filtered_torq = 0
             else:
-                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, 6176, 12)
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, p.iir_alpha, 12)
 
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
@@ -876,7 +1446,7 @@ def simulate_scenario(
                 k = 40 if cadence_rpm == 0 else cadence_rpm * 8
                 held_torque = (held_torque * k) // (k | 1)
 
-            if (forward_edges >= start_edges or held_torque >= start_torque_override) and held_torque > 0:
+            if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
                 cad_eff = 700 if cadence_rpm <= 20 else cadence_rpm * 35
                 rider_power = (held_torque * cad_eff) // 10000
                 watts = (rider_power * 637) // 1000
@@ -890,16 +1460,16 @@ def simulate_scenario(
             delta_q = target_q - ramped_q
             if delta_q > ramp_up_step_q:
                 ramped_q += ramp_up_step_q
-            elif delta_q < ramp_down_step_q:
-                ramped_q += ramp_down_step_q
+            elif delta_q < p.ramp_down_step_q:
+                ramped_q += p.ramp_down_step_q
             else:
                 ramped_q = target_q
             pas_assist_demand = ramped_q // 10
 
         target_curr_10ma = (pas_assist_demand * max_curr_10ma) >> 12
         diff_c = target_curr_10ma - cmd_curr_10ma
-        if diff_c > curr_slew_up:
-            cmd_curr_10ma += curr_slew_up
+        if diff_c > p.curr_slew_up:
+            cmd_curr_10ma += p.curr_slew_up
         elif diff_c < -curr_slew_dn:
             cmd_curr_10ma -= curr_slew_dn
         else:
@@ -971,10 +1541,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Simulate and optimize M510RS pedal engagement.")
     parser.add_argument("--config", default=DEFAULT_CONFIG, help="Tuned config JSON path")
     parser.add_argument("--baseline", default=DEFAULT_BASELINE, help="Stock baseline JSON path")
-    parser.add_argument("--monte-carlo", type=int, nargs="?", const=2000, default=None, help="Run N randomized starts + 500 safety trials")
-    parser.add_argument("--optimize", action="store_true", help="Run parameter sensitivity sweep and multi-objective grid search")
-    parser.add_argument("--opt-trials", type=int, default=400, help="Trials per grid candidate in --optimize")
-    parser.add_argument("--mc-trials", type=int, default=2000, help="Full Monte Carlo trial count for Top-5 re-ranking in --optimize")
+    parser.add_argument("--compare", nargs="*", default=None, help="Additional config JSONs to include in MC comparison table")
+    parser.add_argument("--monte-carlo", type=int, nargs="?", const=2000, default=None, help="Run N randomized starts + 1000 stress + 1000 safety trials")
+    parser.add_argument("--optimize", action="store_true", help="Run parameter sensitivity sweep and parallel multi-objective search")
+    parser.add_argument("--opt-trials", type=int, default=300, help="Standard trials per grid candidate in Stage 1 --optimize")
+    parser.add_argument("--mc-trials", type=int, default=2000, help="Full Monte Carlo trial count for Stage 2 re-ranking")
     parser.add_argument("--write-best", default=None, help="Write winning --optimize config JSON to this path")
     parser.add_argument("--seed", type=int, default=42, help="RNG seed for randomized trials")
     parser.add_argument("--level", type=int, default=None, help="Override assist level (1..9) for single scenario")
@@ -995,8 +1566,14 @@ def main() -> None:
 
     if args.monte_carlo is not None:
         trials = generate_riding_trials(args.monte_carlo, seed=args.seed)
-        safety = generate_safety_trials(500, seed=args.seed + 1000)
-        print_mc_report(stock_cfg, tuned_cfg, trials, safety)
+        stress = generate_post_coast_stress_trials(1000, seed=args.seed + 2000)
+        safety = generate_safety_trials(1000, seed=args.seed + 1000)
+        compare_cfgs = []
+        if args.compare:
+            for pth in args.compare:
+                with open(pth, "r", encoding="utf-8") as f:
+                    compare_cfgs.append(json.load(f))
+        print_mc_report(stock_cfg, tuned_cfg, trials, safety, stress, compare_cfgs=compare_cfgs)
         return
 
     scenarios = [

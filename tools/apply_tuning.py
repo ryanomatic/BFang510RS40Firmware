@@ -38,14 +38,19 @@ DESCRIPTOR_TABLES = [
     ("global",   0x080232A4, 934),
 ]
 
-# Expected stock bytes in torque_proc_tick_10ms (0x0800EB62)
+# Expected stock bytes in torque_proc_tick_10ms (0x0800EB62),
+# torque_proc_load_params (0x0800EA94), and pas_assist_load_params (0x0800D640)
 STOCK_BYTES = {
-    0x0800EC0A: bytes.fromhex("40f2ee27"),  # movw r7, #0x2ee (750)
-    0x0800EC8A: bytes.fromhex("8bb9"),      # cbnz r3, #0x800ecb0
-    0x0800ECE8: bytes.fromhex("40f2ee20"),  # movw r0, #0x2ee (750)
-    0x0800ECF0: bytes.fromhex("b1f5797f"),  # cmp.w r1, #0x3e4 (996)
-    0x0800ECF6: bytes.fromhex("40f2e330"),  # movw r0, #0x3e3 (995)
-    0x0800ED08: bytes.fromhex("01f1f500"),  # addeq.w r0, r1, #0xf5 (245)
+    0x0800EC0A: bytes.fromhex("40f2ee27"),      # movw r7, #0x2ee (750)
+    0x0800EC8A: bytes.fromhex("8bb9"),          # cbnz r3, #0x800ecb0
+    0x0800ECE8: bytes.fromhex("40f2ee20"),      # movw r0, #0x2ee (750)
+    0x0800ECF0: bytes.fromhex("b1f5797f"),      # cmp.w r1, #0x3e4 (996)
+    0x0800ECF6: bytes.fromhex("40f2e330"),      # movw r0, #0x3e3 (995)
+    0x0800ED08: bytes.fromhex("01f1f500"),      # addeq.w r0, r1, #0xf5 (245)
+    0x0800EB54: bytes.fromhex("41f62000"),      # movw r0, #0x1820 (iir_alpha=6176)
+    0x0800D6A2: bytes.fromhex("3223"),          # movs r3, #0x32 (override scale=50)
+    0x0800D688: bytes.fromhex("022998bf0221"),  # cmp r1, #2; it ls; movls r1, #2
+    0x0800D706: bytes.fromhex("0a29"),          # cmp r1, #0xa (runtime ramp floor=10)
 }
 
 
@@ -141,11 +146,20 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
     startup_off_mv = int(torq["startup_deadzone_offset_mv"])
     rezero_en = bool(torq["dynamic_rezero_enabled"])
     rezero_max_mv = int(torq["dynamic_rezero_max_mv"])
+    iir_alpha = int(torq.get("iir_alpha", 6176))
+    min_start_edges = int(pas.get("min_start_edges", 2))
+    ovr_scale = int(pas.get("start_torque_override_scale_mv", 50))
 
     if not (0 <= zero_mv <= run_thresh_mv <= 3200):
         raise ValueError(f"Expected 0 <= zero_mv ({zero_mv}) <= running_threshold_mv ({run_thresh_mv}) <= 3200")
     if not (0 <= startup_off_mv <= 255):
         raise ValueError(f"startup_deadzone_offset_mv must be 0..255 (got {startup_off_mv})")
+    if not (1024 <= iir_alpha <= 16384):
+        raise ValueError(f"torque_sensor.iir_alpha must be 1024..16384 (got {iir_alpha})")
+    if min_start_edges not in (1, 2):
+        raise ValueError(f"pas_start.min_start_edges must be 1 or 2 (got {min_start_edges})")
+    if not (1 <= ovr_scale <= 255):
+        raise ValueError(f"pas_start.start_torque_override_scale_mv must be 1..255 (got {ovr_scale})")
     if rezero_en:
         if rezero_max_mv < zero_mv or rezero_max_mv > 3200:
             raise ValueError(f"dynamic_rezero_max_mv ({rezero_max_mv}) must be in [{zero_mv}..3200]")
@@ -162,6 +176,8 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
     sens_list = [int(x) for x in ramp["start_sensitivity_by_level"]]
     if len(sens_list) != 9:
         raise ValueError("start_sensitivity_by_level must have 9 entries (assist levels 1..9)")
+    if min_ramp < 10:
+        raise ValueError(f"min_ramp_ticks_10ms ({min_ramp}) < 10 would trip runtime validator fault @ 0x0800D706")
     if min_ramp > max_ramp:
         raise ValueError(f"min_ramp_ticks_10ms ({min_ramp}) > max_ramp_ticks_10ms ({max_ramp})")
 
@@ -185,9 +201,18 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
         stock_vals = {r["default"] for r in recs}
         stock_flags = recs[0]["flags"]
         for r in recs:
-            if not (r["min"] <= new_val <= r["max"]):
+            eff_min = 10 if (pid in (0x0167, 0x0168) and new_val < r["min"] and new_val >= 10) else r["min"]
+            if not (eff_min <= new_val <= r["max"]):
                 raise ValueError(
-                    f"{key_name} (0x{pid:04X}) = {new_val} outside descriptor bounds [{r['min']}..{r['max']}]"
+                    f"{key_name} (0x{pid:04X}) = {new_val} outside bounds [{eff_min}..{r['max']}]"
+                )
+            if pid in (0x0167, 0x0168) and new_val < r["min"]:
+                patches.append(
+                    {
+                        "addr": f"0x{r['rec_va'] + 6:08X}",
+                        "u16": 10,
+                        "note": f"{key_name} ({r['table']} lower descriptor min: {r['min']} -> 10, runtime floor=10)",
+                    }
                 )
             if new_val != r["default"]:
                 patches.append(
@@ -272,6 +297,36 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
                 }
             )
 
+    # Code patch 3 (v3): torque_proc_load_params IIR filter alpha @ 0x0800EB54
+    if iir_alpha != 6176:
+        patches.append(
+            {
+                "addr": "0x0800EB54",
+                "hex": enc_movw(0, iir_alpha).hex(),
+                "note": f"torque_proc_load_params IIR filter alpha: 6176 -> {iir_alpha} (shift=12)",
+            }
+        )
+
+    # Code patch 4 (v3): pas_assist_load_params start_torque_override scale @ 0x0800D6A2
+    if ovr_scale != 50:
+        patches.append(
+            {
+                "addr": "0x0800D6A2",
+                "hex": struct.pack("<H", 0x2300 | ovr_scale).hex(),
+                "note": f"pas_assist_load_params override scale: 50 -> {ovr_scale} mV/unit",
+            }
+        )
+
+    # Code patch 5 (v3): pas_assist_load_params min start edges clamp @ 0x0800D688
+    if min_start_edges == 1:
+        patches.append(
+            {
+                "addr": "0x0800D688",
+                "hex": "012998bf0121",
+                "note": "pas_assist_load_params min start edges clamp: 2 -> 1 (2.5 deg)",
+            }
+        )
+
     return patches, summary_rows
 
 
@@ -290,12 +345,13 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
         off = va - FLASH_BASE
         return [(i.address, i.mnemonic, i.op_str) for i in md.disasm(payload[off : off + sz], va)]
 
+    def fmt_imm(v: int) -> str:
+        return f"#{v}" if v < 10 else f"#0x{v:x}"
+
     # Verify 0x0800ED06..0x0800ED0B (it eq + addeq.w)
     insns = dis1(0x0800ED06, 6)
     expected_off = int(cfg["torque_sensor"]["startup_deadzone_offset_mv"])
-    if len(insns) != 2 or insns[1][1] != "addeq.w" or insns[1][2] != f"r0, r1, #0x{expected_off:x}" and not (
-        expected_off < 10 and insns[1][2] == f"r0, r1, #{expected_off}"
-    ):
+    if len(insns) != 2 or insns[1][1] != "addeq.w" or insns[1][2] != f"r0, r1, {fmt_imm(expected_off)}":
         raise RuntimeError(f"Disassembly check failed at 0x0800ED06: {insns}")
 
     rezero_en = bool(cfg["torque_sensor"]["dynamic_rezero_enabled"])
@@ -307,12 +363,40 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
     else:
         cmp_ins = dis1(0x0800ECF0, 4)
         mov_ins = dis1(0x0800ECF6, 4)
-        exp_cmp = f"r1, #{rezero_max+1}" if rezero_max + 1 < 10 else f"r1, #0x{rezero_max+1:x}"
-        exp_mov = f"r0, #{rezero_max}" if rezero_max < 10 else f"r0, #0x{rezero_max:x}"
-        if cmp_ins[0][1] != "cmp.w" or cmp_ins[0][2] != exp_cmp:
+        if cmp_ins[0][1] != "cmp.w" or cmp_ins[0][2] != f"r1, {fmt_imm(rezero_max + 1)}":
             raise RuntimeError(f"Disassembly check failed at 0x0800ECF0: {cmp_ins}")
-        if mov_ins[0][1] != "movw" or mov_ins[0][2] != exp_mov:
+        if mov_ins[0][1] != "movw" or mov_ins[0][2] != f"r0, {fmt_imm(rezero_max)}":
             raise RuntimeError(f"Disassembly check failed at 0x0800ECF6: {mov_ins}")
+
+    # Verify v3 patch sites (0x0800EB54, 0x0800D6A2, 0x0800D688) & packed descriptor bounds
+    iir_alpha = int(cfg["torque_sensor"].get("iir_alpha", 6176))
+    iir_ins = dis1(0x0800EB54, 4)
+    if len(iir_ins) != 1 or iir_ins[0][1] != "movw" or iir_ins[0][2] != f"r0, {fmt_imm(iir_alpha)}":
+        raise RuntimeError(f"Disassembly check failed at 0x0800EB54: {iir_ins}")
+
+    ovr_scale = int(cfg["pas_start"].get("start_torque_override_scale_mv", 50))
+    ovr_ins = dis1(0x0800D6A2, 2)
+    if len(ovr_ins) != 1 or ovr_ins[0][1] != "movs" or ovr_ins[0][2] != f"r3, {fmt_imm(ovr_scale)}":
+        raise RuntimeError(f"Disassembly check failed at 0x0800D6A2: {ovr_ins}")
+
+    min_edges = int(cfg["pas_start"].get("min_start_edges", 2))
+    edge_ins = dis1(0x0800D688, 6)
+    if (
+        len(edge_ins) != 3
+        or edge_ins[0][1:] != ("cmp", f"r1, #{min_edges}")
+        or edge_ins[1][1:] != ("it", "ls")
+        or edge_ins[2][1:] != ("movls", f"r1, #{min_edges}")
+    ):
+        raise RuntimeError(f"Disassembly check failed at 0x0800D688: {edge_ins}")
+
+    packed_pids = scan_descriptors(payload)
+    for pid in (0x0163, 0x0164, 0x0166, 0x0083, 0x0167, 0x0168, 0x0169, 0x013E, *range(0x0084, 0x008D)):
+        for r in packed_pids.get(pid, []):
+            if not (r["min"] <= r["default"] <= r["max"]):
+                raise RuntimeError(
+                    f"Packed descriptor out of bounds for 0x{pid:04X} ({r['table']}): "
+                    f"default={r['default']} not in [{r['min']}..{r['max']}]"
+                )
 
     # Verify golden stock binary untouched
     with open(DEFAULT_BIN, "rb") as f:
@@ -354,7 +438,7 @@ def main() -> None:
         f_str = f"0x{s_flg:02X}->0x{n_flg:02X}" if s_flg != n_flg else f"0x{s_flg:02X}      "
         print(f"  {key_name:40s} 0x{pid:04X} {s_val:6d} -> {n_val:6d}  {f_str}  {cnt}")
 
-    print("\nCode patches in torque_proc_tick_10ms (0x0800EB62):")
+    print("\nCode patches in torque/pas control functions:")
     for p in patches:
         if "hex" in p:
             print(f"  {p['addr']}: {p['hex']:10s} ({p['note']})")
