@@ -1,6 +1,6 @@
 {
-  "profile_name": "mc_optimized_pedal_v3",
-  "description": "Monte Carlo v3 consistency & post-coast optimized (2000 std + 1000 pc-stress, 0/1000 false triggers): a=14336 rt=760 dz=115 rz=767 deg=5/e2 ovr=300mV rmp=12 slew=400. Mean usable=23.1 deg (127 ms), std=28.0 deg, p95=78.5 deg, post-coast=23.3 deg (127 ms).",
+  "profile_name": "mc_optimized_pedal_v4",
+  "description": "v4 natural torque-proportional (Fix A): adds startup_cad_eff_floor=800 (+14% to match cruising gain during first 50ms) and smoother pas_ramp_up_raw=350 (3.50A jerk) with 0/1000 false triggers.",
   "force_override_eeprom": true,
   "torque_sensor": {
     "zero_mv": 750,
@@ -8,13 +8,15 @@
     "startup_deadzone_offset_mv": 115,
     "dynamic_rezero_enabled": true,
     "dynamic_rezero_max_mv": 767,
-    "iir_alpha": 14336
+    "iir_alpha": 14336,
+    "gate_only_deadzone": false
   },
   "pas_start": {
     "start_degree_deg": 5,
     "start_torque_override_param": 30,
     "min_start_edges": 2,
-    "start_torque_override_scale_mv": 10
+    "start_torque_override_scale_mv": 10,
+    "startup_cad_eff_floor": 800
   },
   "soft_start_ramp": {
     "min_ramp_ticks_10ms": 12,
@@ -33,6 +35,6 @@
     ]
   },
   "motor_current_slew": {
-    "pas_ramp_up_raw": 400
+    "pas_ramp_up_raw": 350
   }
 }

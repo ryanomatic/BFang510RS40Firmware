@@ -51,6 +51,8 @@ STOCK_BYTES = {
     0x0800D6A2: bytes.fromhex("3223"),          # movs r3, #0x32 (override scale=50)
     0x0800D688: bytes.fromhex("022998bf0221"),  # cmp r1, #2; it ls; movls r1, #2
     0x0800D706: bytes.fromhex("0a29"),          # cmp r1, #0xa (runtime ramp floor=10)
+    0x0800D9B2: bytes.fromhex("4ff42f70"),      # mov.w r0, #0x2bc (startup_cad_eff_floor=700)
+    0x0800ED24: bytes.fromhex("aeeb00000104"),  # sub.w r0, lr, r0; lsls r1, r0, #0x10
 }
 
 
@@ -147,19 +149,28 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
     rezero_en = bool(torq["dynamic_rezero_enabled"])
     rezero_max_mv = int(torq["dynamic_rezero_max_mv"])
     iir_alpha = int(torq.get("iir_alpha", 6176))
+    gate_only_dz = bool(torq.get("gate_only_deadzone", False))
     min_start_edges = int(pas.get("min_start_edges", 2))
     ovr_scale = int(pas.get("start_torque_override_scale_mv", 50))
+    cad_eff_floor = int(pas.get("startup_cad_eff_floor", 700))
 
     if not (0 <= zero_mv <= run_thresh_mv <= 3200):
         raise ValueError(f"Expected 0 <= zero_mv ({zero_mv}) <= running_threshold_mv ({run_thresh_mv}) <= 3200")
     if not (0 <= startup_off_mv <= 255):
         raise ValueError(f"startup_deadzone_offset_mv must be 0..255 (got {startup_off_mv})")
+    if gate_only_dz and (zero_mv + startup_off_mv < run_thresh_mv):
+        raise ValueError(
+            f"gate_only_deadzone requires zero_mv + startup_deadzone_offset_mv ({zero_mv + startup_off_mv}) "
+            f">= running_threshold_mv ({run_thresh_mv})"
+        )
     if not (1024 <= iir_alpha <= 16384):
         raise ValueError(f"torque_sensor.iir_alpha must be 1024..16384 (got {iir_alpha})")
     if min_start_edges not in (1, 2):
         raise ValueError(f"pas_start.min_start_edges must be 1 or 2 (got {min_start_edges})")
     if not (1 <= ovr_scale <= 255):
         raise ValueError(f"pas_start.start_torque_override_scale_mv must be 1..255 (got {ovr_scale})")
+    if not (350 <= cad_eff_floor <= 1200):
+        raise ValueError(f"pas_start.startup_cad_eff_floor must be 350..1200 (got {cad_eff_floor})")
     if rezero_en:
         if rezero_max_mv < zero_mv or rezero_max_mv > 3200:
             raise ValueError(f"dynamic_rezero_max_mv ({rezero_max_mv}) must be in [{zero_mv}..3200]")
@@ -327,6 +338,26 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
             }
         )
 
+    # Code patch 6 (v4 Fix A): pas_assist_tick_10ms startup_cad_eff_floor @ 0x0800D9B2
+    if cad_eff_floor != 700:
+        patches.append(
+            {
+                "addr": "0x0800D9B2",
+                "hex": enc_movw(0, cad_eff_floor).hex(),
+                "note": f"pas_assist_tick_10ms startup_cad_eff_floor (<=20 RPM): 700 -> {cad_eff_floor}",
+            }
+        )
+
+    # Code patch 7 (4Beta Fix B): torque_proc_tick_10ms gate-only deadzone @ 0x0800ED24
+    if gate_only_dz:
+        patches.append(
+            {
+                "addr": "0x0800ED24",
+                "hex": "e88bbeeb0000",
+                "note": "torque_proc_tick_10ms gate-only deadzone: ldrh r0,[r5,#0x1e]; subs.w r0,lr,r0",
+            }
+        )
+
     return patches, summary_rows
 
 
@@ -388,6 +419,25 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
         or edge_ins[2][1:] != ("movls", f"r1, #{min_edges}")
     ):
         raise RuntimeError(f"Disassembly check failed at 0x0800D688: {edge_ins}")
+
+    # Verify v4 (Fix A @ 0x0800D9B2) & 4Beta (Fix B @ 0x0800ED24)
+    cad_eff_floor = int(cfg["pas_start"].get("startup_cad_eff_floor", 700))
+    cad_ins = dis1(0x0800D9B2, 4)
+    if cad_eff_floor == 700:
+        if len(cad_ins) != 1 or cad_ins[0][1:] != ("mov.w", "r0, #0x2bc"):
+            raise RuntimeError(f"Disassembly check failed at 0x0800D9B2: {cad_ins}")
+    else:
+        if len(cad_ins) != 1 or cad_ins[0][1:] != ("movw", f"r0, {fmt_imm(cad_eff_floor)}"):
+            raise RuntimeError(f"Disassembly check failed at 0x0800D9B2: {cad_ins}")
+
+    gate_only_dz = bool(cfg["torque_sensor"].get("gate_only_deadzone", False))
+    sub_ins = dis1(0x0800ED24, 6)
+    if gate_only_dz:
+        if len(sub_ins) != 2 or sub_ins[0][1:] != ("ldrh", "r0, [r5, #0x1e]") or sub_ins[1][1:] != ("subs.w", "r0, lr, r0"):
+            raise RuntimeError(f"Disassembly check failed at 0x0800ED24: {sub_ins}")
+    else:
+        if len(sub_ins) != 2 or sub_ins[0][1:] != ("sub.w", "r0, lr, r0") or sub_ins[1][1:] != ("lsls", "r1, r0, #0x10"):
+            raise RuntimeError(f"Disassembly check failed at 0x0800ED24: {sub_ins}")
 
     packed_pids = scan_descriptors(payload)
     for pid in (0x0163, 0x0164, 0x0166, 0x0083, 0x0167, 0x0168, 0x0169, 0x013E, *range(0x0084, 0x008D)):

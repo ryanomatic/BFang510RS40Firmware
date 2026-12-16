@@ -79,8 +79,10 @@ class ExtractedParams:
     rezero_en: bool
     rezero_max_mv: int
     iir_alpha: int
+    gate_only_deadzone: bool
     start_edges: int
     start_torque_override: int
+    startup_cad_eff_floor: int
     ramp_up_by_level: tuple[int, ...]
     ramp_down_step_q: int
     curr_slew_up: int
@@ -402,11 +404,13 @@ def _extract_params(cfg: dict) -> ExtractedParams:
     rezero_en = bool(torq_cfg["dynamic_rezero_enabled"])
     rezero_max_mv = int(torq_cfg["dynamic_rezero_max_mv"])
     iir_alpha = int(torq_cfg.get("iir_alpha", 6176))
+    gate_only_deadzone = bool(torq_cfg.get("gate_only_deadzone", False))
 
     min_start_edges = int(pas_cfg.get("min_start_edges", 2))
     ovr_scale = int(pas_cfg.get("start_torque_override_scale_mv", 50))
     start_edges = max(min_start_edges, (int(pas_cfg["start_degree_deg"]) * 72) // 180)
     start_torque_override = int(pas_cfg["start_torque_override_param"]) * ovr_scale
+    startup_cad_eff_floor = int(pas_cfg.get("startup_cad_eff_floor", 700))
 
     min_ramp = int(ramp_cfg["min_ramp_ticks_10ms"])
     max_ramp = int(ramp_cfg["max_ramp_ticks_10ms"])
@@ -426,8 +430,10 @@ def _extract_params(cfg: dict) -> ExtractedParams:
         rezero_en=rezero_en,
         rezero_max_mv=rezero_max_mv,
         iir_alpha=iir_alpha,
+        gate_only_deadzone=gate_only_deadzone,
         start_edges=start_edges,
         start_torque_override=start_torque_override,
+        startup_cad_eff_floor=startup_cad_eff_floor,
         ramp_up_by_level=ramp_up_by_level,
         ramp_down_step_q=ramp_down_step_q,
         curr_slew_up=curr_slew_up,
@@ -522,7 +528,8 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
                 torq_acc = 0
                 filtered_torq = 0
             else:
-                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, iir_alpha, 12)
+                sub_thr = p.run_thresh_mv if p.gate_only_deadzone else thresh_mv
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - sub_thr, iir_alpha, 12)
 
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
@@ -531,7 +538,7 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
                 held_torque = (held_torque * k) // (k | 1)
 
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
-                cad_eff = 700 if cadence_rpm <= 20 else cadence_rpm * 35
+                cad_eff = p.startup_cad_eff_floor if cadence_rpm <= 20 else cadence_rpm * 35
                 rider_power = (held_torque * cad_eff) // 10000
                 watts = (rider_power * 637) // 1000
                 assist_watts = (watts * assist_ratio) // 100
@@ -624,13 +631,14 @@ def run_safety_trial(p: ExtractedParams, st: SafetyTrial) -> bool:
                 torq_acc = 0
                 filtered_torq = 0
             else:
-                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, iir_alpha, 12)
+                sub_thr = p.run_thresh_mv if p.gate_only_deadzone else thresh_mv
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - sub_thr, iir_alpha, 12)
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
             else:
                 held_torque = (held_torque * 40) // 41
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
-                rider_power = (held_torque * 700) // 10000
+                rider_power = (held_torque * p.startup_cad_eff_floor) // 10000
                 watts = (rider_power * 637) // 1000
                 assist_watts = (watts * assist_ratio) // 100
                 pct_1000 = min(1000, (assist_watts * 1000) // 175)
@@ -715,14 +723,15 @@ def measure_cutout_ms(cfg: dict) -> int:
                 torq_acc = 0
                 filtered_torq = 0
             else:
-                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, p.iir_alpha, 12)
+                sub_thr = p.run_thresh_mv if p.gate_only_deadzone else thresh_mv
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - sub_thr, p.iir_alpha, 12)
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
             else:
                 k = 40 if cadence_rpm == 0 else cadence_rpm * 8
                 held_torque = (held_torque * k) // (k | 1)
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
-                cad_eff = 700 if cadence_rpm <= 20 else cadence_rpm * 35
+                cad_eff = p.startup_cad_eff_floor if cadence_rpm <= 20 else cadence_rpm * 35
                 watts = (((held_torque * cad_eff) // 10000) * 637) // 1000
                 denom = lut_denom(cadence_rpm)
                 pct_1000 = min(1000, (((watts * assist_ratio) // 100) * 1000) // denom)
@@ -1438,7 +1447,8 @@ def simulate_scenario(
                 torq_acc = 0
                 filtered_torq = 0
             else:
-                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - thresh_mv, p.iir_alpha, 12)
+                sub_thr = p.run_thresh_mv if p.gate_only_deadzone else thresh_mv
+                torq_acc, filtered_torq = iir_step(torq_acc, filtered_torq, raw_mv - sub_thr, p.iir_alpha, 12)
 
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
@@ -1447,7 +1457,7 @@ def simulate_scenario(
                 held_torque = (held_torque * k) // (k | 1)
 
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
-                cad_eff = 700 if cadence_rpm <= 20 else cadence_rpm * 35
+                cad_eff = p.startup_cad_eff_floor if cadence_rpm <= 20 else cadence_rpm * 35
                 rider_power = (held_torque * cad_eff) // 10000
                 watts = (rider_power * 637) // 1000
                 assist_watts = (watts * assist_ratio) // 100
