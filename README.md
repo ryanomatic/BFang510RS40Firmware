@@ -89,7 +89,14 @@ All pedal-engagement parameters live in [`tuning/pedal_response.json`](tuning/pe
 1. **Edit parameters** in `tuning/pedal_response.json` (e.g., `startup_deadzone_offset_mv`, `dynamic_rezero_max_mv`, `start_degree_deg`, `start_torque_override_param`, `max_ramp_ticks_10ms`, `start_sensitivity_by_level`, `pas_ramp_up_raw`).
 2. **Simulate Stock vs. Tuned pedal engagement** (exact fixed-point model of `cadence_sensor_tick_1ms`, `torque_proc_tick_10ms`, `pas_assist_tick_10ms`, and `motor_arbiter_tick_1ms`):
    ```powershell
+   # 4 deterministic reference scenarios:
    python tools/simulate_pedal.py --config tuning/pedal_response.json
+
+   # 2,000-trial randomized Monte Carlo evaluation + 500 false-trigger safety checks:
+   python tools/simulate_pedal.py --monte-carlo 2000 --config tuning/pedal_response.json
+
+   # Parameter sensitivity sweep & multi-objective grid search:
+   python tools/simulate_pedal.py --optimize --mc-trials 2000 --write-best tuning/pedal_response.json
    ```
 3. **Build the custom `.bin` with verified patches and `CRC16-XMODEM`**:
    ```powershell

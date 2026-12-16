@@ -1,12 +1,12 @@
 {
-  "profile_name": "snappy_consistent_pedal_v1",
-  "description": "Eliminates inconsistent half-pedal delay by lowering the hardcoded startup torque deadzone, capping coasting zero-drift, enabling static torque-start override, reducing start angle, and speeding up PAS soft-start ramps.",
+  "profile_name": "mc_optimized_pedal_v2",
+  "description": "Monte Carlo optimized (2000 trials, 0% false triggers): dz=85 rz=OFF deg=5 ovr=12 very_snappy. Mean usable power=31.4 deg (170 ms), p90=81.5 deg.",
   "force_override_eeprom": true,
   "torque_sensor": {
     "zero_mv": 750,
     "running_threshold_mv": 820,
-    "startup_deadzone_offset_mv": 90,
-    "dynamic_rezero_enabled": true,
+    "startup_deadzone_offset_mv": 85,
+    "dynamic_rezero_enabled": false,
     "dynamic_rezero_max_mv": 783
   },
   "pas_start": {
@@ -15,11 +15,21 @@
   },
   "soft_start_ramp": {
     "min_ramp_ticks_10ms": 20,
-    "max_ramp_ticks_10ms": 90,
+    "max_ramp_ticks_10ms": 55,
     "ramp_down_ticks_10ms": 20,
-    "start_sensitivity_by_level": [6, 6, 7, 7, 7, 8, 8, 8, 8]
+    "start_sensitivity_by_level": [
+      7,
+      7,
+      7,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
   },
   "motor_current_slew": {
-    "pas_ramp_up_raw": 400
+    "pas_ramp_up_raw": 450
   }
 }
