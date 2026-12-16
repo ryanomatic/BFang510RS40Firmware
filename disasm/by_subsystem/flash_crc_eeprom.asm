@@ -305,7 +305,7 @@ flash_param_sub_080147d4:
   0x080147e4: 4ff4e772  mov.w    r2, #0x1ce
   0x080147e8: f6f730f9  bl       #0x800aa4c ; rcc_apb2_clock_cmd
   0x080147ec: 40f6ec1a  movw     sl, #0x9ec
-  0x080147f0: c2f2000a  movt     sl, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080147f0: c2f2000a  movt     sl, #0x2000 ; =0x200009EC (g_hw_state)
   0x080147f4: 43f29838  movw     r8, #0x3398
   0x080147f8: dae91812  ldrd     r1, r2, [sl, #0x60]
   0x080147fc: c2f20008  movt     r8, #0x2000 ; =0x20003398 (g_bss_20003398)
@@ -320,7 +320,7 @@ flash_param_sub_080147d4:
   0x08014820: 44f2840b  movw     fp, #0x4084
   0x08014824: c8f83010  str.w    r1, [r8, #0x30]
   0x08014828: daf87810  ldr.w    r1, [sl, #0x78]
-  0x0801482c: c2f2000b  movt     fp, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801482c: c2f2000b  movt     fp, #0x2000 ; =0x20004084 (g_param_store)
   0x08014830: 0120      movs     r0, #1
   0x08014832: c8f83420  str.w    r2, [r8, #0x34]
   0x08014836: daf88020  ldr.w    r2, [sl, #0x80]
@@ -713,7 +713,7 @@ flash_param_sub_080147d4:
   0x08014cf2: 44f2840b  movw     fp, #0x4084
   0x08014cf6: 0138      subs     r0, #1
   0x08014cf8: 4028      cmp      r0, #0x40
-  0x08014cfa: c2f2000b  movt     fp, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08014cfa: c2f2000b  movt     fp, #0x2000 ; =0x20004084 (g_param_store)
   0x08014cfe: 0ed3      blo      #0x8014d1e
   0x08014d00: 09a8      add      r0, sp, #0x24
   0x08014d02: 05f58476  add.w    r6, r5, #0x108
@@ -777,7 +777,7 @@ flash_param_sub_080147d4:
   0x08014daa: 8842      cmp      r0, r1
   0x08014dac: 6fd1      bne      #0x8014e8e
   0x08014dae: cdf804c0  str.w    ip, [sp, #4]
-  0x08014db2: 00f087fe  bl       #0x8015ac4 ; sub_08015ac4
+  0x08014db2: 00f087fe  bl       #0x8015ac4 ; param_apply_rodata_defaults_and_clamp
   0x08014db6: fcf7a4fa  bl       #0x8011302 ; crc_hw_reset
   0x08014dba: d8f80800  ldr.w    r0, [r8, #8]
   0x08014dbe: 40f28521  movw     r1, #0x285
@@ -1193,7 +1193,7 @@ flash_param_sub_080147d4:
 ; ===========================================================================
 ; Function: flash_crc_sub_08015294 @ 0x08015294 (size=2096 bytes, subsystem=flash_crc)
 ; Note:     Accesses Flash/FMC or CRC peripheral
-; Callers:  main_state_machine_tick, sub_0801f294
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
 ; Callees:  rcc_apb2_clock_cmd, crc32_hw_calc, crc_hw_reset, flash_clear_flag, flash_get_status, flash_program_halfword, sub_0801228a, flash_crc_sub_080146ca, sub_08014716, flash_crc_sub_08014784, 0x08015670, 0x080156A6 ...
 ; Periphs:  FLASH->CR
 flash_crc_sub_08015294:
@@ -1278,7 +1278,7 @@ flash_crc_sub_08015294:
   0x0801535e: 0229      cmp      r1, #2
   0x08015360: 40f06f83  bne.w    #0x8015a42
   0x08015364: 40f6ec10  movw     r0, #0x9ec
-  0x08015368: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08015368: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801536c: c06f      ldr      r0, [r0, #0x7c]
   0x0801536e: 0078      ldrb     r0, [r0]
   0x08015370: 411e      subs     r1, r0, #1
@@ -1592,7 +1592,7 @@ flash_crc_sub_08015294:
   0x08015730: ff21      movs     r1, #0xff
   0x08015732: 89f87010  strb.w   r1, [sb, #0x70]
   0x08015736: 44f28401  movw     r1, #0x4084
-  0x0801573a: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801573a: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x0801573e: aa25      movs     r5, #0xaa
   0x08015740: 81f8de50  strb.w   r5, [r1, #0xde]
   0x08015744: 0078      ldrb     r0, [r0]
@@ -1604,7 +1604,7 @@ flash_crc_sub_08015294:
   0x08015754: 40f20e52  movw     r2, #0x50e
   0x08015758: f5f778f9  bl       #0x800aa4c ; rcc_apb2_clock_cmd
   0x0801575c: 40f6ec10  movw     r0, #0x9ec
-  0x08015760: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08015760: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08015764: 80f85353  strb.w   r5, [r0, #0x353]
   0x08015768: 6be1      b        #0x8015a42
   0x0801576a: 012f      cmp      r7, #1
@@ -1882,7 +1882,7 @@ flash_crc_sub_08015294:
   0x08015a9a: 4180      strh     r1, [r0, #2]
   0x08015a9c: 09e0      b        #0x8015ab2
   0x08015a9e: 40f6ec11  movw     r1, #0x9ec
-  0x08015aa2: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08015aa2: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x08015aa6: aa22      movs     r2, #0xaa
   0x08015aa8: 81f85323  strb.w   r2, [r1, #0x353]
   0x08015aac: a2e6      b        #0x80157f4

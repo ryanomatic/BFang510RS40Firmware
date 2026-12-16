@@ -61,7 +61,7 @@ usart3_sub_08019892:
 ; ===========================================================================
 ; Function: usart3_sub_08019974 @ 0x08019974 (size=554 bytes, subsystem=usart_spi)
 ; Note:     Accesses USART3 registers
-; Callers:  main_state_machine_tick, sub_0801f294
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
 ; Callees:  rcc_apb2_clock_cmd, sub_080113a6, sub_080113b6, sub_080114cc, sub_0801152a, usart3_sub_08019892, hal_sub_08019920, 0x080199D6, 0x08019AD6, 0x08019B16, 0x08019B20, sub_0801a71c ...
 ; Periphs:  DMA1+0x1C, USART3->SR
 usart3_sub_08019974:
@@ -69,7 +69,7 @@ usart3_sub_08019974:
   0x08019978: 43f23476  movw     r6, #0x3734
   0x0801997c: 40f6ec17  movw     r7, #0x9ec
   0x08019980: c2f20006  movt     r6, #0x2000 ; =0x20003734 (g_bss_20003734)
-  0x08019984: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08019984: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_hw_state)
   0x08019988: b6f83300  ldrh.w   r0, [r6, #0x33]
   0x0801998c: b7f84413  ldrh.w   r1, [r7, #0x344]
   0x08019990: 0130      adds     r0, #1
@@ -681,7 +681,7 @@ usart3_sub_0801f8dc:
   0x0801f9e0: a06c      ldr      r0, [r4, #0x48]
   0x0801f9e2: 40f6ec15  movw     r5, #0x9ec
   0x0801f9e6: 0188      ldrh     r1, [r0]
-  0x0801f9e8: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801f9e8: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801f9ec: 0131      adds     r1, #1
   0x0801f9ee: 0180      strh     r1, [r0]
   0x0801f9f0: 05f23630  addw     r0, r5, #0x336
@@ -709,7 +709,7 @@ usart3_sub_0801f8dc:
   0x0801fa30: 0328      cmp      r0, #3
   0x0801fa32: 72d3      blo      #0x801fb1a
   0x0801fa34: 40f6ec11  movw     r1, #0x9ec
-  0x0801fa38: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801fa38: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801fa3c: b1f83623  ldrh.w   r2, [r1, #0x336]
   0x0801fa40: 0020      movs     r0, #0
   0x0801fa42: 0132      adds     r2, #1

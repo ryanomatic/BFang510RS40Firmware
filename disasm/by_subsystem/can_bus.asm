@@ -182,7 +182,7 @@ can_sub_0801416e:
 ; ===========================================================================
 ; Function: can_sub_080143d0 @ 0x080143D0 (size=20 bytes, subsystem=can)
 ; Note:     Accesses CAN1 controller registers
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  can_sub_0801416e
 ; Periphs:  CAN1->MCR
 can_sub_080143d0:
@@ -196,7 +196,7 @@ can_sub_080143d0:
 ; ===========================================================================
 ; Function: can_sub_080143e4 @ 0x080143E4 (size=42 bytes, subsystem=can)
 ; Note:     Accesses CAN1 controller registers
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Periphs:  CAN1->ESR
 can_sub_080143e4:
   0x080143e4: 46f21840  movw     r0, #0x6418
@@ -217,7 +217,7 @@ can_sub_080143e4:
 ; ===========================================================================
 ; Function: can_sub_0801440e @ 0x0801440E (size=26 bytes, subsystem=can)
 ; Note:     Accesses CAN1 controller registers
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  sub_0800f710
 ; Periphs:  CAN1->MCR
 can_sub_0801440e:
@@ -233,7 +233,7 @@ can_sub_0801440e:
 ; ===========================================================================
 ; Function: can_sub_08014428 @ 0x08014428 (size=80 bytes, subsystem=can)
 ; Note:     Accesses CAN1 controller registers
-; Callers:  main_state_machine_tick, sub_0801f294
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
 ; Callees:  sub_0800f8e6
 ; Periphs:  CAN1->MCR
 can_sub_08014428:

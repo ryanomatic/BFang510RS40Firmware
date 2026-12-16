@@ -229,7 +229,7 @@ NMI_Handler:
   0x0801a560: 0160      str      r1, [r0]
   0x0801a562: 00f0bfff  bl       #0x801b4e4 ; flash_crc_sub_0801b4e4
   0x0801a566: 40f6ec10  movw     r0, #0x9ec
-  0x0801a56a: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801a56a: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801a56e: 0021      movs     r1, #0
   0x0801a570: 80f82c13  strb.w   r1, [r0, #0x32c]
   0x0801a574: 80bd      pop      {r7, pc}

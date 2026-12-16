@@ -243,7 +243,7 @@ hal_sub_08015f14:
   0x08015f20: 96f8c600  ldrb.w   r0, [r6, #0xc6]
   0x08015f24: 40f6ec17  movw     r7, #0x9ec
   0x08015f28: 1328      cmp      r0, #0x13
-  0x08015f2a: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08015f2a: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_hw_state)
   0x08015f2e: 00f27181  bhi.w    #0x8016214
   0x08015f32: dfe810f0  tbh      [pc, r0, lsl #1]
   0x08015f36: 0014      .hword   0x0014 ; switch_tbl
@@ -511,7 +511,7 @@ hal_sub_08015f14:
 hal_sub_08016864:
   0x08016864: 2de9f043  push.w   {r4, r5, r6, r7, r8, sb, lr}
   0x08016868: 40f6ec10  movw     r0, #0x9ec
-  0x0801686c: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801686c: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016870: 4ff40075  mov.w    r5, #0x200
   0x08016874: a0f8c451  strh.w   r5, [r0, #0x1c4]
   0x08016878: 4ff40065  mov.w    r5, #0x800
@@ -623,7 +623,7 @@ hal_sub_08016864:
 hal_sub_080169f4:
   0x080169f4: 2de9f043  push.w   {r4, r5, r6, r7, r8, sb, lr}
   0x080169f8: 40f6ec10  movw     r0, #0x9ec
-  0x080169fc: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080169fc: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016a00: 4ff40065  mov.w    r5, #0x800
   0x08016a04: 40f60002  movw     r2, #0x800
   0x08016a08: 4ff40053  mov.w    r3, #0x2000
@@ -792,7 +792,7 @@ hal_sub_08016b92:
   0x08016c32: 02b0      add      sp, #8
   0x08016c34: 70bd      pop      {r4, r5, r6, pc}
   0x08016c36: 40f6ec10  movw     r0, #0x9ec
-  0x08016c3a: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016c3a: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016c3e: 43f20c51  movw     r1, #0x350c
   0x08016c42: 90f89321  ldrb.w   r2, [r0, #0x193]
   0x08016c46: 90f89631  ldrb.w   r3, [r0, #0x196]
@@ -806,14 +806,14 @@ hal_sub_08016b92:
 ; ===========================================================================
 ; Function: hal_sub_08016f48 @ 0x08016F48 (size=1578 bytes, subsystem=system)
 ; Note:     Accesses system/HAL peripherals (GPIOB)
-; Callers:  main_state_machine_tick, sub_0801f294
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
 ; Callees:  sub_080131c2, sub_080131d2, 0x080172AC, 0x080172C8, 0x080172D0, 0x0801730A, 0x08017324, 0x0801732C, 0x08017334, 0x08017350, 0x08017372, 0x08017388 ...
 ; Periphs:  GPIOB->CRL
 hal_sub_08016f48:
   0x08016f48: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x08016f4c: 85b0      sub      sp, #0x14
   0x08016f4e: 40f6ec17  movw     r7, #0x9ec
-  0x08016f52: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016f52: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016f56: b7f810b3  ldrh.w   fp, [r7, #0x310]
   0x08016f5a: 43f21859  movw     sb, #0x3518
   0x08016f5e: c2f20009  movt     sb, #0x2000 ; =0x20003518 (g_bss_20003518)
@@ -825,7 +825,7 @@ hal_sub_08016f48:
   0x08016f74: 44f28402  movw     r2, #0x4084
   0x08016f78: 89f80480  strb.w   r8, [sb, #4]
   0x08016f7c: a9f802c0  strh.w   ip, [sb, #2]
-  0x08016f80: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08016f80: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_param_store)
   0x08016f84: 0478      ldrb     r4, [r0]
   0x08016f86: b7f84050  ldrh.w   r5, [r7, #0x40]
   0x08016f8a: 97f807a0  ldrb.w   sl, [r7, #7]
@@ -1355,7 +1355,7 @@ hal_sub_08017990:
   0x0801799c: a979      ldrb     r1, [r5, #6]
   0x0801799e: 40f6ec18  movw     r8, #0x9ec
   0x080179a2: 0029      cmp      r1, #0
-  0x080179a4: c2f20008  movt     r8, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080179a4: c2f20008  movt     r8, #0x2000 ; =0x200009EC (g_hw_state)
   0x080179a8: 35d0      beq      #0x8017a16
   0x080179aa: 40f20002  movw     r2, #0
   0x080179ae: a87b      ldrb     r0, [r5, #0xe]
@@ -2147,15 +2147,15 @@ hal_sub_0801964e:
   0x0801970a: f0bd      pop      {r4, r5, r6, r7, pc}
 
 ; ===========================================================================
-; Function: hal_sub_080197f0 @ 0x080197F0 (size=162 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (TIM3)
-; Callers:  main_state_machine_tick, sub_0801f294
+; Function: torque_sensor_hw_read @ 0x080197F0 (size=162 bytes, subsystem=system)
+; Note:     Read torque sensor (ADC channel or TIM3 PWM capture), scale to 0..3300 mV, write g_hw_state+0x31a
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
 ; Callees:  0x0801986E, 0x0801987C, tim_clear_it_pending_bit, sub_0801b9e0, sub_0801b9e4, tim_get_it_status
 ; Periphs:  TIM3+0x0
-hal_sub_080197f0:
+torque_sensor_hw_read:
   0x080197f0: 70b5      push     {r4, r5, r6, lr}
   0x080197f2: 43f22475  movw     r5, #0x3724
-  0x080197f6: c2f20005  movt     r5, #0x2000 ; =0x20003724 (g_bss_20003724)
+  0x080197f6: c2f20005  movt     r5, #0x2000 ; =0x20003724 (g_torque_hw_ctx)
   0x080197fa: 2879      ldrb     r0, [r5, #4]
   0x080197fc: 28b3      cbz      r0, #0x801984a
   0x080197fe: 40f20044  movw     r4, #0x400
@@ -2212,7 +2212,7 @@ hal_sub_080197f0:
   0x0801987e: 40f6ec11  movw     r1, #0x9ec
   0x08019882: 7043      muls     r0, r6, r0
   0x08019884: 000b      lsrs     r0, r0, #0xc
-  0x08019886: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08019886: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801988a: e881      strh     r0, [r5, #0xe]
   0x0801988c: a1f81a03  strh.w   r0, [r1, #0x31a]
   0x08019890: 70bd      pop      {r4, r5, r6, pc}
@@ -2557,12 +2557,12 @@ hal_sub_0801f0b2:
 hal_sub_0802266e:
   0x0802266e: 70b5      push     {r4, r5, r6, lr}
   0x08022670: 44f28405  movw     r5, #0x4084
-  0x08022674: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08022674: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_param_store)
   0x08022678: 95f84f00  ldrb.w   r0, [r5, #0x4f]
   0x0802267c: 43f60276  movw     r6, #0x3f02
   0x08022680: 40f6ec14  movw     r4, #0x9ec
   0x08022684: c2f20006  movt     r6, #0x2000 ; =0x20003F02 (g_bss_20003f02)
-  0x08022688: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08022688: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x0802268c: a0b1      cbz      r0, #0x80226b8
   0x0802268e: b4f83403  ldrh.w   r0, [r4, #0x334]
   0x08022692: 0028      cmp      r0, #0

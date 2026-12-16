@@ -329,12 +329,12 @@ sub_0800ae60:
 
 ; ===========================================================================
 ; Function: sub_0800aed8 @ 0x0800AED8 (size=102 bytes, subsystem=control)
-; Callers:  sub_0801c314
-; Callees:  0x0800AF30, sub_0801a74a
+; Callers:  ride_control_scheduler_1ms
+; Callees:  0x0800AF30, iir_filter_step
 sub_0800aed8:
   0x0800aed8: 10b5      push     {r4, lr}
   0x0800aeda: 43f66830  movw     r0, #0x3b68
-  0x0800aede: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800aede: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800aee2: 41f20814  movw     r4, #0x1108
   0x0800aee6: c2f20004  movt     r4, #0x2000 ; =0x20001108 (g_bss_20001108)
   0x0800aeea: b0f84620  ldrh.w   r2, [r0, #0x46]
@@ -343,7 +343,7 @@ sub_0800aed8:
   0x0800aef4: 20f80c2f  strh     r2, [r0, #0xc]!
   0x0800aef8: 6180      strh     r1, [r4, #2]
   0x0800aefa: 2280      strh     r2, [r4]
-  0x0800aefc: 0ff025fc  bl       #0x801a74a ; sub_0801a74a
+  0x0800aefc: 0ff025fc  bl       #0x801a74a ; iir_filter_step
   0x0800af00: 208b      ldrh     r0, [r4, #0x18]
   0x0800af02: 2188      ldrh     r1, [r4]
   0x0800af04: 401a      subs     r0, r0, r1
@@ -386,11 +386,11 @@ sub_0800af3e:
 ; ===========================================================================
 ; Function: lut_sub_0800af4c @ 0x0800AF4C (size=140 bytes, subsystem=control)
 ; Note:     References Flash .rodata lookup tables
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800AFD0
 lut_sub_0800af4c:
   0x0800af4c: 43f66830  movw     r0, #0x3b68
-  0x0800af50: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800af50: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800af54: b0f8b631  ldrh.w   r3, [r0, #0x1b6]
   0x0800af58: 41f2cc02  movw     r2, #0x10cc
   0x0800af5c: 41f22c1c  movw     ip, #0x112c
@@ -433,13 +433,14 @@ lut_sub_0800af4c:
   0x0800afd6: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0800afd8 @ 0x0800AFD8 (size=556 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Function: battery_soc_tick_100ms @ 0x0800AFD8 (size=556 bytes, subsystem=control)
+; Note:     100ms battery voltage/SOC lookup and low-voltage monitor
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800B126, 0x0800B182, 0x0800B1DE, sub_0801353c
-sub_0800afd8:
+battery_soc_tick_100ms:
   0x0800afd8: b0b5      push     {r4, r5, r7, lr}
   0x0800afda: 43f66834  movw     r4, #0x3b68
-  0x0800afde: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800afde: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800afe2: a08b      ldrh     r0, [r4, #0x1c]
   0x0800afe4: 41f22c15  movw     r5, #0x112c
   0x0800afe8: 2178      ldrb     r1, [r4]
@@ -456,7 +457,7 @@ sub_0800afd8:
   0x0800b006: 0907      lsls     r1, r1, #0x1c
   0x0800b008: 14d4      bmi      #0x800b034
   0x0800b00a: 44f28401  movw     r1, #0x4084
-  0x0800b00e: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800b00e: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x0800b012: b1f85600  ldrh.w   r0, [r1, #0x56]
   0x0800b016: 08b1      cbz      r0, #0x800b01c
   0x0800b018: a4f8f000  strh.w   r0, [r4, #0xf0]
@@ -668,10 +669,10 @@ sub_0800b204:
 
 ; ===========================================================================
 ; Function: sub_0800b218 @ 0x0800B218 (size=24 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 sub_0800b218:
   0x0800b218: 43f66830  movw     r0, #0x3b68
-  0x0800b21c: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800b21c: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800b220: 90f80a01  ldrb.w   r0, [r0, #0x10a]
   0x0800b224: 41f26811  movw     r1, #0x1168
   0x0800b228: c2f20001  movt     r1, #0x2000 ; =0x20001168 (g_bss_20001168)
@@ -680,12 +681,12 @@ sub_0800b218:
 
 ; ===========================================================================
 ; Function: sub_0800b230 @ 0x0800B230 (size=1190 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800B3E2
 sub_0800b230:
   0x0800b230: 80b5      push     {r7, lr}
   0x0800b232: 43f6683e  movw     lr, #0x3b68
-  0x0800b236: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800b236: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800b23a: 41f2681c  movw     ip, #0x1168
   0x0800b23e: bef89a30  ldrh.w   r3, [lr, #0x9a]
   0x0800b242: c2f2000c  movt     ip, #0x2000 ; =0x20001168 (g_bss_20001168)
@@ -1098,12 +1099,12 @@ sub_0800b6d6:
 
 ; ===========================================================================
 ; Function: sub_0800b716 @ 0x0800B716 (size=422 bytes, subsystem=control)
-; Callers:  main_state_machine_tick, sub_0801c314
+; Callers:  main_state_machine_tick, ride_control_scheduler_1ms
 ; Callees:  sub_0800b8bc
 sub_0800b716:
   0x0800b716: b0b5      push     {r4, r5, r7, lr}
   0x0800b718: 43f66835  movw     r5, #0x3b68
-  0x0800b71c: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800b71c: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800b720: 95f8d800  ldrb.w   r0, [r5, #0xd8]
   0x0800b724: 41f27414  movw     r4, #0x1174
   0x0800b728: c2f20004  movt     r4, #0x2000 ; =0x20001174 (g_bss_20001174)
@@ -1193,7 +1194,7 @@ sub_0800b716:
   0x0800b7e2: 0078      ldrb     r0, [r0]
   0x0800b7e4: 40b3      cbz      r0, #0x800b838
   0x0800b7e6: 44f28400  movw     r0, #0x4084
-  0x0800b7ea: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800b7ea: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0800b7ee: 41f23751  movw     r1, #0x1537
   0x0800b7f2: 425a      ldrh     r2, [r0, r1]
   0x0800b7f4: b0f8ff30  ldrh.w   r3, [r0, #0xff]
@@ -1299,7 +1300,7 @@ sub_0800b8bc:
   0x0800b8dc: 0028      cmp      r0, #0
   0x0800b8de: 00f0cd80  beq.w    #0x800ba7c
   0x0800b8e2: 44f28400  movw     r0, #0x4084
-  0x0800b8e6: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800b8e6: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0800b8ea: 90f8de10  ldrb.w   r1, [r0, #0xde]
   0x0800b8ee: aa29      cmp      r1, #0xaa
   0x0800b8f0: 40f0c480  bne.w    #0x800ba7c
@@ -1442,7 +1443,7 @@ sub_0800b8bc:
   0x0800ba78: 84f87c00  strb.w   r0, [r4, #0x7c]
   0x0800ba7c: 94f87c00  ldrb.w   r0, [r4, #0x7c]
   0x0800ba80: 43f66831  movw     r1, #0x3b68
-  0x0800ba84: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800ba84: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800ba88: 81f87803  strb.w   r0, [r1, #0x378]
   0x0800ba8c: 10bd      pop      {r4, pc}
   0x0800ba8e: 0020      movs     r0, #0
@@ -1696,28 +1697,29 @@ sub_0800ba94:
 ; Callers:  sub_0800ccdc, sub_0801cba6
 sub_0800bd20:
   0x0800bd20: 41f2f410  movw     r0, #0x11f4
-  0x0800bd24: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x0800bd24: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0800bd28: 0021      movs     r1, #0
   0x0800bd2a: 80f87610  strb.w   r1, [r0, #0x76]
   0x0800bd2e: 43f66831  movw     r1, #0x3b68
-  0x0800bd32: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800bd32: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800bd36: 01f16702  add.w    r2, r1, #0x67
   0x0800bd3a: 0c31      adds     r1, #0xc
   0x0800bd3c: c0e90821  strd     r2, r1, [r0, #0x20]
   0x0800bd40: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0800bd42 @ 0x0800BD42 (size=190 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Function: motor_arbiter_load_params @ 0x0800BD42 (size=190 bytes, subsystem=control)
+; Note:     Load 1ms current slew rates (walk/PAS ramp up & down) and max current limit into g_motor_arbiter_ctx
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800BDE0
-sub_0800bd42:
+motor_arbiter_load_params:
   0x0800bd42: 70b5      push     {r4, r5, r6, lr}
   0x0800bd44: 43f66830  movw     r0, #0x3b68
-  0x0800bd48: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800bd48: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800bd4c: 90f8ce31  ldrb.w   r3, [r0, #0x1ce]
   0x0800bd50: 41f2f411  movw     r1, #0x11f4
   0x0800bd54: 90f80c21  ldrb.w   r2, [r0, #0x10c]
-  0x0800bd58: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x0800bd58: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0800bd5c: 81f83c30  strb.w   r3, [r1, #0x3c]
   0x0800bd60: b0f80e31  ldrh.w   r3, [r0, #0x10e]
   0x0800bd64: 81f83e20  strb.w   r2, [r1, #0x3e]
@@ -1770,13 +1772,14 @@ sub_0800bd42:
   0x0800bdfe: 0000      movs     r0, r0
 
 ; ===========================================================================
-; Function: sub_0800be00 @ 0x0800BE00 (size=1680 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Function: motor_arbiter_tick_1ms @ 0x0800BE00 (size=1680 bytes, subsystem=control)
+; Note:     1ms drive mode arbiter (idle/walk/throttle/PAS), current target slew, derating multipliers -> g_ctrl_ctx+0x2a6
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800C1CE, 0x0800C20E, 0x0800C388, 0x0800C39E, 0x0800C3DA
-sub_0800be00:
+motor_arbiter_tick_1ms:
   0x0800be00: f0b5      push     {r4, r5, r6, r7, lr}
   0x0800be02: 43f6683e  movw     lr, #0x3b68
-  0x0800be06: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800be06: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800be0a: bef81400  ldrh.w   r0, [lr, #0x14]
   0x0800be0e: 44f2b501  movw     r1, #0x40b5
   0x0800be12: 4008      lsrs     r0, r0, #1
@@ -1784,7 +1787,7 @@ sub_0800be00:
   0x0800be18: a0fb0104  umull    r0, r4, r0, r1
   0x0800be1c: 41f2f411  movw     r1, #0x11f4
   0x0800be20: 9ef80900  ldrb.w   r0, [lr, #9]
-  0x0800be24: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x0800be24: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0800be28: 9ef80a20  ldrb.w   r2, [lr, #0xa]
   0x0800be2c: 4870      strb     r0, [r1, #1]
   0x0800be2e: bef8c002  ldrh.w   r0, [lr, #0x2c0]
@@ -1793,7 +1796,7 @@ sub_0800be00:
   0x0800be38: c880      strh     r0, [r1, #6]
   0x0800be3a: 41f27040  movw     r0, #0x1470
   0x0800be3e: 0a81      strh     r2, [r1, #8]
-  0x0800be40: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800be40: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800be44: 41f28022  movw     r2, #0x1280
   0x0800be48: b0f8ee00  ldrh.w   r0, [r0, #0xee]
   0x0800be4c: c2f20002  movt     r2, #0x2000 ; =0x20001280 (g_bss_20001280)
@@ -2145,7 +2148,7 @@ sub_0800be00:
   0x0800c236: 0028      cmp      r0, #0
   0x0800c238: f7d1      bne      #0x800c22a
   0x0800c23a: 44f28400  movw     r0, #0x4084
-  0x0800c23e: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800c23e: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0800c242: 42f23d22  movw     r2, #0x223d
   0x0800c246: 835a      ldrh     r3, [r0, r2]
   0x0800c248: bef81440  ldrh.w   r4, [lr, #0x14]
@@ -2375,12 +2378,13 @@ sub_0800c490:
   0x0800c4a0: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0800c4a2 @ 0x0800C4A2 (size=136 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Function: rider_power_energy_tick_10ms @ 0x0800C4A2 (size=136 bytes, subsystem=control)
+; Note:     10ms rider power accumulator and energy/calorie counter
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800C50E
-sub_0800c4a2:
+rider_power_energy_tick_10ms:
   0x0800c4a2: 41f27040  movw     r0, #0x1470
-  0x0800c4a6: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800c4a6: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800c4aa: b0f8ec10  ldrh.w   r1, [r0, #0xec]
   0x0800c4ae: 41f27020  movw     r0, #0x1270
   0x0800c4b2: c2f20000  movt     r0, #0x2000 ; =0x20001270 (g_bss_20001270)
@@ -2423,7 +2427,7 @@ sub_0800c4a2:
   0x0800c514: 1144      add      r1, r2
   0x0800c516: 4160      str      r1, [r0, #4]
   0x0800c518: 43f66831  movw     r1, #0x3b68
-  0x0800c51c: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c51c: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c520: 8089      ldrh     r0, [r0, #0xc]
   0x0800c522: d1f8d812  ldr.w    r1, [r1, #0x2d8]
   0x0800c526: 0880      strh     r0, [r1]
@@ -2441,12 +2445,12 @@ sub_0800c52a:
 
 ; ===========================================================================
 ; Function: sub_0800c538 @ 0x0800C538 (size=154 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800C5BE
 sub_0800c538:
   0x0800c538: 70b5      push     {r4, r5, r6, lr}
   0x0800c53a: 43f66830  movw     r0, #0x3b68
-  0x0800c53e: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c53e: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c542: 41f28021  movw     r1, #0x1280
   0x0800c546: d0f8fc30  ldr.w    r3, [r0, #0xfc]
   0x0800c54a: c2f20001  movt     r1, #0x2000 ; =0x20001280 (g_bss_20001280)
@@ -2499,12 +2503,12 @@ sub_0800c538:
 
 ; ===========================================================================
 ; Function: sub_0800c5d2 @ 0x0800C5D2 (size=250 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800C66A, 0x0800C694, sub_0801a778
 sub_0800c5d2:
   0x0800c5d2: f0b5      push     {r4, r5, r6, r7, lr}
   0x0800c5d4: 41f2f410  movw     r0, #0x11f4
-  0x0800c5d8: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x0800c5d8: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0800c5dc: 90f85000  ldrb.w   r0, [r0, #0x50]
   0x0800c5e0: 41f26451  movw     r1, #0x1564
   0x0800c5e4: c2f20001  movt     r1, #0x2000 ; =0x20001564 (g_bss_20001564)
@@ -2515,7 +2519,7 @@ sub_0800c5d2:
   0x0800c5f6: 08bf      it       eq
   0x0800c5f8: 01f16202  addeq.w  r2, r1, #0x62
   0x0800c5fc: 41f28021  movw     r1, #0x1280
-  0x0800c600: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c600: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c604: c2f20000  movt     r0, #0x2000 ; =0x2000112C (g_bss_2000112c)
   0x0800c608: b2f800e0  ldrh.w   lr, [r2]
   0x0800c60c: c2f20001  movt     r1, #0x2000 ; =0x20001280 (g_bss_20001280)
@@ -2594,13 +2598,13 @@ sub_0800c5d2:
 
 ; ===========================================================================
 ; Function: sub_0800c6cc @ 0x0800C6CC (size=134 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  sub_0801a782
 sub_0800c6cc:
   0x0800c6cc: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x0800c6d0: 43f66830  movw     r0, #0x3b68
   0x0800c6d4: 41f28028  movw     r8, #0x1280
-  0x0800c6d8: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c6d8: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c6dc: c2f20008  movt     r8, #0x2000 ; =0x20001280 (g_bss_20001280)
   0x0800c6e0: b0f8a0e2  ldrh.w   lr, [r0, #0x2a0]
   0x0800c6e4: b8f91c30  ldrsh.w  r3, [r8, #0x1c]
@@ -2643,11 +2647,11 @@ sub_0800c6cc:
 
 ; ===========================================================================
 ; Function: sub_0800c752 @ 0x0800C752 (size=46 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 sub_0800c752:
   0x0800c752: 80b5      push     {r7, lr}
   0x0800c754: 43f66830  movw     r0, #0x3b68
-  0x0800c758: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c758: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c75c: b0f86c12  ldrh.w   r1, [r0, #0x26c]
   0x0800c760: 41f2e022  movw     r2, #0x12e0
   0x0800c764: c2f20002  movt     r2, #0x2000 ; =0x200012E0 (g_bss_200012e0)
@@ -2662,7 +2666,7 @@ sub_0800c752:
 
 ; ===========================================================================
 ; Function: sub_0800c780 @ 0x0800C780 (size=134 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  sub_0800c806
 sub_0800c780:
   0x0800c780: b0b5      push     {r4, r5, r7, lr}
@@ -2670,7 +2674,7 @@ sub_0800c780:
   0x0800c786: c2f20005  movt     r5, #0x2000 ; =0x200012E0 (g_bss_200012e0)
   0x0800c78a: 688b      ldrh     r0, [r5, #0x1a]
   0x0800c78c: 43f66834  movw     r4, #0x3b68
-  0x0800c790: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c790: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c794: 70b1      cbz      r0, #0x800c7b4
   0x0800c796: a06f      ldr      r0, [r4, #0x78]
   0x0800c798: e16f      ldr      r1, [r4, #0x7c]
@@ -2751,11 +2755,11 @@ sub_0800c806:
 
 ; ===========================================================================
 ; Function: sub_0800c832 @ 0x0800C832 (size=116 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 sub_0800c832:
   0x0800c832: 70b5      push     {r4, r5, r6, lr}
   0x0800c834: 43f66830  movw     r0, #0x3b68
-  0x0800c838: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c838: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c83c: 90f87e12  ldrb.w   r1, [r0, #0x27e]
   0x0800c840: 41f21432  movw     r2, #0x1314
   0x0800c844: 90f8f2c0  ldrb.w   ip, [r0, #0xf2]
@@ -2795,12 +2799,12 @@ sub_0800c832:
 
 ; ===========================================================================
 ; Function: sub_0800c8a6 @ 0x0800C8A6 (size=284 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800C964
 sub_0800c8a6:
   0x0800c8a6: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x0800c8aa: 43f66830  movw     r0, #0x3b68
-  0x0800c8ae: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c8ae: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c8b2: 90f869c0  ldrb.w   ip, [r0, #0x69]
   0x0800c8b6: 41f21431  movw     r1, #0x1314
   0x0800c8ba: c2f20001  movt     r1, #0x2000 ; =0x20001314 (g_bss_20001314)
@@ -2907,11 +2911,11 @@ sub_0800c8a6:
 
 ; ===========================================================================
 ; Function: sub_0800c9c2 @ 0x0800C9C2 (size=108 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 sub_0800c9c2:
   0x0800c9c2: 43f6683c  movw     ip, #0x3b68
   0x0800c9c6: 41f23430  movw     r0, #0x1334
-  0x0800c9ca: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800c9ca: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800c9ce: c2f20000  movt     r0, #0x2000 ; =0x20001334 (g_bss_20001334)
   0x0800c9d2: bcf81a20  ldrh.w   r2, [ip, #0x1a]
   0x0800c9d6: 038a      ldrh     r3, [r0, #0x10]
@@ -2959,10 +2963,10 @@ sub_0800ca2e:
 
 ; ===========================================================================
 ; Function: sub_0800ca3c @ 0x0800CA3C (size=72 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 sub_0800ca3c:
   0x0800ca3c: 43f66830  movw     r0, #0x3b68
-  0x0800ca40: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800ca40: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800ca44: d0f87212  ldr.w    r1, [r0, #0x272]
   0x0800ca48: 41f23432  movw     r2, #0x1334
   0x0800ca4c: b0f87032  ldrh.w   r3, [r0, #0x270]
@@ -2986,7 +2990,7 @@ sub_0800ca3c:
 
 ; ===========================================================================
 ; Function: sub_0800ca84 @ 0x0800CA84 (size=72 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  sub_0801a782
 sub_0800ca84:
   0x0800ca84: b0b5      push     {r4, r5, r7, lr}
@@ -2996,7 +3000,7 @@ sub_0800ca84:
   0x0800ca90: 43f66835  movw     r5, #0x3b68
   0x0800ca94: 24f8140f  strh     r0, [r4, #0x14]!
   0x0800ca98: e18d      ldrh     r1, [r4, #0x2e]
-  0x0800ca9a: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800ca9a: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800ca9e: 34f8062c  ldrh     r2, [r4, #-0x6]
   0x0800caa2: 688c      ldrh     r0, [r5, #0x22]
   0x0800caa4: c1f58051  rsb.w    r1, r1, #0x1000
@@ -3022,12 +3026,12 @@ sub_0800cacc:
 
 ; ===========================================================================
 ; Function: sub_0800cace @ 0x0800CACE (size=190 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800CB76
 sub_0800cace:
   0x0800cace: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x0800cad2: 43f6683e  movw     lr, #0x3b68
-  0x0800cad6: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800cad6: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800cada: 9ef82a01  ldrb.w   r0, [lr, #0x12a]
   0x0800cade: 48f21f52  movw     r2, #0x851f
   0x0800cae2: 9ef82b11  ldrb.w   r1, [lr, #0x12b]
@@ -3088,7 +3092,7 @@ sub_0800cace:
 
 ; ===========================================================================
 ; Function: sub_0800cb8c @ 0x0800CB8C (size=336 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800CC26, 0x0800CC36, 0x0800CC48, 0x0800CCAA
 sub_0800cb8c:
   0x0800cb8c: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
@@ -3097,8 +3101,8 @@ sub_0800cb8c:
   0x0800cb96: 43f66830  movw     r0, #0x3b68
   0x0800cb9a: c2f20001  movt     r1, #0x2000 ; =0x2000137C (g_bss_2000137c)
   0x0800cb9e: 41f27045  movw     r5, #0x1470
-  0x0800cba2: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
-  0x0800cba6: c2f20005  movt     r5, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800cba2: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
+  0x0800cba6: c2f20005  movt     r5, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800cbaa: 8c7c      ldrb     r4, [r1, #0x12]
   0x0800cbac: b0f91830  ldrsh.w  r3, [r0, #0x18]
   0x0800cbb0: c28a      ldrh     r2, [r0, #0x16]
@@ -3226,10 +3230,10 @@ sub_0800ccdc:
   0x0800ccdc: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x0800cce0: 81b0      sub      sp, #4
   0x0800cce2: 44f28405  movw     r5, #0x4084
-  0x0800cce6: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800cce6: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_param_store)
   0x0800ccea: 43f66834  movw     r4, #0x3b68
   0x0800ccee: 05f1ff00  add.w    r0, r5, #0xff
-  0x0800ccf2: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800ccf2: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800ccf6: e066      str      r0, [r4, #0x6c]
   0x0800ccf8: 05f11c00  add.w    r0, r5, #0x1c
   0x0800ccfc: 6067      str      r0, [r4, #0x74]
@@ -3415,7 +3419,7 @@ sub_0800ccdc:
 sub_0800cf6e:
   0x0800cf6e: 70b5      push     {r4, r5, r6, lr}
   0x0800cf70: 43f6683e  movw     lr, #0x3b68
-  0x0800cf74: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800cf74: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800cf78: 41f2a830  movw     r0, #0x13a8
   0x0800cf7c: def85820  ldr.w    r2, [lr, #0x58]
   0x0800cf80: c2f20000  movt     r0, #0x2000 ; =0x200013A8 (g_bss_200013a8)
@@ -3455,13 +3459,13 @@ sub_0800cf6e:
 
 ; ===========================================================================
 ; Function: sub_0800cff8 @ 0x0800CFF8 (size=394 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  sub_0800cf6e, 0x0800D056, 0x0800D0EC
 sub_0800cff8:
   0x0800cff8: 2de9f043  push.w   {r4, r5, r6, r7, r8, sb, lr}
   0x0800cffc: 81b0      sub      sp, #4
   0x0800cffe: 43f66838  movw     r8, #0x3b68
-  0x0800d002: c2f20008  movt     r8, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800d002: c2f20008  movt     r8, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800d006: b8f8f000  ldrh.w   r0, [r8, #0xf0]
   0x0800d00a: 48f21f59  movw     sb, #0x851f
   0x0800d00e: c5f2eb19  movt     sb, #0x51eb ; =0x51EB851F
@@ -3474,7 +3478,7 @@ sub_0800cff8:
   0x0800d02a: 4809      lsrs     r0, r1, #5
   0x0800d02c: e885      strh     r0, [r5, #0x2e]
   0x0800d02e: 44f28400  movw     r0, #0x4084
-  0x0800d032: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800d032: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0800d036: 44f6e431  movw     r1, #0x4be4
   0x0800d03a: 4158      ldr      r1, [r0, r1]
   0x0800d03c: b5f88c00  ldrh.w   r0, [r5, #0x8c]
@@ -3588,12 +3592,12 @@ sub_0800cff8:
 
 ; ===========================================================================
 ; Function: sub_0800d182 @ 0x0800D182 (size=686 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800D20E, 0x0800D29E, 0x0800D2E4, 0x0800D2EA, 0x0800D32C, 0x0800D3D2
 sub_0800d182:
   0x0800d182: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x0800d186: 43f6683e  movw     lr, #0x3b68
-  0x0800d18a: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800d18a: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800d18e: bef8f000  ldrh.w   r0, [lr, #0xf0]
   0x0800d192: 41f25972  movw     r2, #0x1759
   0x0800d196: 0103      lsls     r1, r0, #0xc
@@ -3607,7 +3611,7 @@ sub_0800d182:
   0x0800d1b4: c2f20001  movt     r1, #0x2000 ; =0x200013A8 (g_bss_200013a8)
   0x0800d1b8: 44f28404  movw     r4, #0x4084
   0x0800d1bc: c2f20000  movt     r0, #0x2000 ; =0x2000112C (g_bss_2000112c)
-  0x0800d1c0: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800d1c0: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_param_store)
   0x0800d1c4: 44f6e437  movw     r7, #0x4be4
   0x0800d1c8: 4fea5238  lsr.w    r8, r2, #0xd
   0x0800d1cc: 7209      lsrs     r2, r6, #5
@@ -3821,7 +3825,7 @@ sub_0800d182:
 
 ; ===========================================================================
 ; Function: sub_0800d430 @ 0x0800D430 (size=528 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  rcc_apb2_clock_cmd, 0x0800D54C, 0x0800D566, 0x0800D57E, 0x0800D598, adc_sub_0801fb60, adc_sub_0802042c, adc_sub_08020ccc, sub_08021590
 sub_0800d430:
   0x0800d430: b0b5      push     {r4, r5, r7, lr}
@@ -3834,7 +3838,7 @@ sub_0800d430:
   0x0800d444: 0229      cmp      r1, #2
   0x0800d446: 40f0c480  bne.w    #0x800d5d2
   0x0800d44a: 44f28405  movw     r5, #0x4084
-  0x0800d44e: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800d44e: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_param_store)
   0x0800d452: b5f8c110  ldrh.w   r1, [r5, #0xc1]
   0x0800d456: 41f20433  movw     r3, #0x1304
   0x0800d45a: 0322      movs     r2, #3
@@ -3862,13 +3866,13 @@ sub_0800d430:
   0x0800d49a: ff29      cmp      r1, #0xff
   0x0800d49c: 40f09980  bne.w    #0x800d5d2
   0x0800d4a0: 44f28401  movw     r1, #0x4084
-  0x0800d4a4: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800d4a4: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x0800d4a8: 0022      movs     r2, #0
   0x0800d4aa: a1f8c120  strh.w   r2, [r1, #0xc1]
   0x0800d4ae: 80f84120  strb.w   r2, [r0, #0x41]
   0x0800d4b2: b0bd      pop      {r4, r5, r7, pc}
   0x0800d4b4: 44f28401  movw     r1, #0x4084
-  0x0800d4b8: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800d4b8: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x0800d4bc: b1f8c110  ldrh.w   r1, [r1, #0xc1]
   0x0800d4c0: 0029      cmp      r1, #0
   0x0800d4c2: 08bf      it       eq
@@ -3876,7 +3880,7 @@ sub_0800d430:
   0x0800d4c6: 0221      movs     r1, #2
   0x0800d4c8: 81e0      b        #0x800d5ce
   0x0800d4ca: 44f28401  movw     r1, #0x4084
-  0x0800d4ce: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800d4ce: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x0800d4d2: b1f8c120  ldrh.w   r2, [r1, #0xc1]
   0x0800d4d6: 41f20433  movw     r3, #0x1304
   0x0800d4da: 9a42      cmp      r2, r3
@@ -4011,17 +4015,17 @@ sub_0800d430:
   0x0800d63c: fdf706ba  b.w      #0x800aa4c ; rcc_apb2_clock_cmd
 
 ; ===========================================================================
-; Function: lut_sub_0800d640 @ 0x0800D640 (size=460 bytes, subsystem=control)
-; Note:     References Flash .rodata lookup tables
-; Callers:  sub_0801c408
+; Function: pas_assist_load_params @ 0x0800D640 (size=460 bytes, subsystem=control)
+; Note:     Load PAS start degree/edges, start torque override (param*50), per-level soft-start ramp rates, and assist ratios into g_pas_assist_ctx
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800D712
-lut_sub_0800d640:
+pas_assist_load_params:
   0x0800d640: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x0800d644: 43f6683c  movw     ip, #0x3b68
-  0x0800d648: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800d648: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800d64c: 41f2704e  movw     lr, #0x1470
   0x0800d650: 9cf89411  ldrb.w   r1, [ip, #0x194]
-  0x0800d654: c2f2000e  movt     lr, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800d654: c2f2000e  movt     lr, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800d658: 0020      movs     r0, #0
   0x0800d65a: 8ef8a800  strb.w   r0, [lr, #0xa8]
   0x0800d65e: 4ff00100  mov.w    r0, #1
@@ -4154,19 +4158,20 @@ lut_sub_0800d640:
   0x0800d808: bde8f087  pop.w    {r4, r5, r6, r7, r8, sb, sl, pc}
 
 ; ===========================================================================
-; Function: sub_0800d80c @ 0x0800D80C (size=1390 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Function: pas_assist_tick_10ms @ 0x0800D80C (size=1390 bytes, subsystem=control)
+; Note:     10ms PAS/torque assist engine: angle/torque start gate, rider power calc, assist ratio, soft-start slew ramp, 850ms post-throttle/walk blanking
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800D8E4, 0x0800D8E8, 0x0800D934, 0x0800D954, 0x0800DA4C, 0x0800DAB6, 0x0800DB8A, 0x0800DB98, 0x0800DBB2, 0x0800DBC0, 0x0800DBFE, 0x0800DCFE ...
-sub_0800d80c:
+pas_assist_tick_10ms:
   0x0800d80c: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x0800d810: 8bb0      sub      sp, #0x2c
   0x0800d812: 41f27044  movw     r4, #0x1470
-  0x0800d816: c2f20004  movt     r4, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800d816: c2f20004  movt     r4, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800d81a: 94f82020  ldrb.w   r2, [r4, #0x20]
   0x0800d81e: 002a      cmp      r2, #0
   0x0800d820: 00f04f82  beq.w    #0x800dcc2
   0x0800d824: 43f66836  movw     r6, #0x3b68
-  0x0800d828: c2f20006  movt     r6, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800d828: c2f20006  movt     r6, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800d82c: 96f9e012  ldrsb.w  r1, [r6, #0x2e0]
   0x0800d830: 96f89502  ldrb.w   r0, [r6, #0x295]
   0x0800d834: 0a91      str      r1, [sp, #0x28]
@@ -4216,7 +4221,7 @@ sub_0800d80c:
   0x0800d8ae: 0297      str      r7, [sp, #8]
   0x0800d8b0: 08d1      bne      #0x800d8c4
   0x0800d8b2: 41f2f860  movw     r0, #0x16f8
-  0x0800d8b6: c2f20000  movt     r0, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x0800d8b6: c2f20000  movt     r0, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x0800d8ba: b0f85830  ldrh.w   r3, [r0, #0x58]
   0x0800d8be: 96f89b02  ldrb.w   r0, [r6, #0x29b]
   0x0800d8c2: 14e0      b        #0x800d8ee
@@ -4264,7 +4269,7 @@ sub_0800d80c:
   0x0800d942: a4f8d400  strh.w   r0, [r4, #0xd4]
   0x0800d946: a4f8da00  strh.w   r0, [r4, #0xda]
   0x0800d94a: a4f8ec00  strh.w   r0, [r4, #0xec]
-  0x0800d94e: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800d94e: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800d952: 7de1      b        #0x800dc50
   0x0800d954: 92b2      uxth     r2, r2
   0x0800d956: 5143      muls     r1, r2, r1
@@ -4443,7 +4448,7 @@ sub_0800d80c:
   0x0800db4e: 6189      ldrh     r1, [r4, #0xa]
   0x0800db50: 43f66835  movw     r5, #0x3b68
   0x0800db54: 90b2      uxth     r0, r2
-  0x0800db56: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800db56: c2f20005  movt     r5, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800db5a: a4f8da20  strh.w   r2, [r4, #0xda]
   0x0800db5e: 11bb      cbnz     r1, #0x800dba6
   0x0800db60: b4f90c20  ldrsh.w  r2, [r4, #0xc]
@@ -4634,12 +4639,12 @@ sub_0800d80c:
 
 ; ===========================================================================
 ; Function: sub_0800dd7a @ 0x0800DD7A (size=82 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  rcc_apb2_clock_cmd
 sub_0800dd7a:
   0x0800dd7a: b0b5      push     {r4, r5, r7, lr}
   0x0800dd7c: 43f66834  movw     r4, #0x3b68
-  0x0800dd80: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800dd80: c2f20004  movt     r4, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800dd84: 94f83f01  ldrb.w   r0, [r4, #0x13f]
   0x0800dd88: 41f26455  movw     r5, #0x1564
   0x0800dd8c: c2f20005  movt     r5, #0x2000 ; =0x20001564 (g_bss_20001564)
@@ -4665,7 +4670,7 @@ sub_0800dd7a:
 
 ; ===========================================================================
 ; Function: sub_0800ddcc @ 0x0800DDCC (size=316 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800DE44
 sub_0800ddcc:
   0x0800ddcc: b0b5      push     {r4, r5, r7, lr}
@@ -4674,7 +4679,7 @@ sub_0800ddcc:
   0x0800ddd6: 8878      ldrb     r0, [r1, #2]
   0x0800ddd8: 43f6683c  movw     ip, #0x3b68
   0x0800dddc: 0128      cmp      r0, #1
-  0x0800ddde: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800ddde: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800dde2: 03d1      bne      #0x800ddec
   0x0800dde4: bcf89e00  ldrh.w   r0, [ip, #0x9e]
   0x0800dde8: 4007      lsls     r0, r0, #0x1d
@@ -4794,12 +4799,13 @@ sub_0800df08:
   0x0800df08: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0800df0a @ 0x0800DF0A (size=82 bytes, subsystem=control)
-; Callers:  sub_0801c408
-sub_0800df0a:
+; Function: freewheel_guard_load_params @ 0x0800DF0A (size=82 bytes, subsystem=control)
+; Note:     Load motor-vs-cadence anti-runaway guard params (disabled when param 0x0153 == 65535)
+; Callers:  ctrl_load_all_params
+freewheel_guard_load_params:
   0x0800df0a: 80b5      push     {r7, lr}
   0x0800df0c: 43f6683c  movw     ip, #0x3b68
-  0x0800df10: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800df10: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800df14: bcf89011  ldrh.w   r1, [ip, #0x190]
   0x0800df18: bcf89221  ldrh.w   r2, [ip, #0x192]
   0x0800df1c: 48f21f50  movw     r0, #0x851f
@@ -4825,17 +4831,18 @@ sub_0800df0a:
   0x0800df5a: 80bd      pop      {r7, pc}
 
 ; ===========================================================================
-; Function: sub_0800df5c @ 0x0800DF5C (size=164 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Function: freewheel_guard_tick_1ms @ 0x0800DF5C (size=164 bytes, subsystem=control)
+; Note:     1ms anti-runaway guard checking motor movement without cadence edges
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800DFF8
-sub_0800df5c:
+freewheel_guard_tick_1ms:
   0x0800df5c: 70b5      push     {r4, r5, r6, lr}
   0x0800df5e: 43f6683c  movw     ip, #0x3b68
-  0x0800df62: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800df62: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800df66: bcf94400  ldrsh.w  r0, [ip, #0x44]
   0x0800df6a: 41f27043  movw     r3, #0x1470
   0x0800df6e: 41f2a461  movw     r1, #0x16a4
-  0x0800df72: c2f20003  movt     r3, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800df72: c2f20003  movt     r3, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800df76: c2f20001  movt     r1, #0x2000 ; =0x200016A4 (g_bss_200016a4)
   0x0800df7a: b3f8eee0  ldrh.w   lr, [r3, #0xee]
   0x0800df7e: 00ebe033  add.w    r3, r0, r0, asr #15
@@ -4901,13 +4908,13 @@ sub_0800e000:
 ; ===========================================================================
 ; Function: lut_sub_0800e010 @ 0x0800E010 (size=504 bytes, subsystem=control)
 ; Note:     References Flash .rodata lookup tables
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800E1F4
 lut_sub_0800e010:
   0x0800e010: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x0800e014: 82b0      sub      sp, #8
   0x0800e016: 43f66830  movw     r0, #0x3b68
-  0x0800e01a: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800e01a: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800e01e: 41f2cc52  movw     r2, #0x15cc
   0x0800e022: 90f8cf61  ldrb.w   r6, [r0, #0x1cf]
   0x0800e026: c2f20002  movt     r2, #0x2000 ; =0x200015CC (g_bss_200015cc)
@@ -5062,13 +5069,13 @@ lut_sub_0800e010:
 
 ; ===========================================================================
 ; Function: sub_0800e208 @ 0x0800E208 (size=1604 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800E366, 0x0800E36C, 0x0800E50E, 0x0800E6CC, 0x0800E6F8, sub_0801353c, sub_0801a778, sub_0801a782
 sub_0800e208:
   0x0800e208: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x0800e20c: 83b0      sub      sp, #0xc
   0x0800e20e: 43f66833  movw     r3, #0x3b68
-  0x0800e212: c2f20003  movt     r3, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800e212: c2f20003  movt     r3, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800e216: 93f8e002  ldrb.w   r0, [r3, #0x2e0]
   0x0800e21a: 41f2cc56  movw     r6, #0x15cc
   0x0800e21e: 41f26811  movw     r1, #0x1168
@@ -5085,10 +5092,10 @@ sub_0800e208:
   0x0800e242: 0190      str      r0, [sp, #4]
   0x0800e244: 7081      strh     r0, [r6, #0xa]
   0x0800e246: 41f2f410  movw     r0, #0x11f4
-  0x0800e24a: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x0800e24a: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0800e24e: 90f85090  ldrb.w   sb, [r0, #0x50]
   0x0800e252: 41f27040  movw     r0, #0x1470
-  0x0800e256: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800e256: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800e25a: 3181      strh     r1, [r6, #8]
   0x0800e25c: b0f8eea0  ldrh.w   sl, [r0, #0xee]
   0x0800e260: 93f89a12  ldrb.w   r1, [r3, #0x29a]
@@ -5616,12 +5623,12 @@ sub_0800e84c:
 
 ; ===========================================================================
 ; Function: sub_0800e85c @ 0x0800E85C (size=214 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800E8E6, 0x0800E91C
 sub_0800e85c:
   0x0800e85c: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x0800e860: 43f66830  movw     r0, #0x3b68
-  0x0800e864: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800e864: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800e868: 41f2bc61  movw     r1, #0x16bc
   0x0800e86c: 90f8aa41  ldrb.w   r4, [r0, #0x1aa]
   0x0800e870: c2f20001  movt     r1, #0x2000 ; =0x200016BC (g_bss_200016bc)
@@ -5692,13 +5699,13 @@ sub_0800e85c:
 
 ; ===========================================================================
 ; Function: sub_0800e932 @ 0x0800E932 (size=336 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800E992, 0x0800E9CE
 sub_0800e932:
   0x0800e932: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x0800e936: 43f66839  movw     sb, #0x3b68
   0x0800e93a: 41f2bc61  movw     r1, #0x16bc
-  0x0800e93e: c2f20009  movt     sb, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800e93e: c2f20009  movt     sb, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800e942: c2f20001  movt     r1, #0x2000 ; =0x200016BC (g_bss_200016bc)
   0x0800e946: b9f91820  ldrsh.w  r2, [sb, #0x18]
   0x0800e94a: b1f90840  ldrsh.w  r4, [r1, #8]
@@ -5809,27 +5816,28 @@ sub_0800e932:
 ; Callers:  sub_0801cba6
 sub_0800ea82:
   0x0800ea82: 41f2f860  movw     r0, #0x16f8
-  0x0800ea86: c2f20000  movt     r0, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x0800ea86: c2f20000  movt     r0, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x0800ea8a: 0021      movs     r1, #0
   0x0800ea8c: 80f83c10  strb.w   r1, [r0, #0x3c]
   0x0800ea90: 8184      strh     r1, [r0, #0x24]
   0x0800ea92: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0800ea94 @ 0x0800EA94 (size=206 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Function: torque_proc_load_params @ 0x0800EA94 (size=206 bytes, subsystem=control)
+; Note:     Load torque zero (750 mV), running threshold (820 mV), max (3200 mV), re-zero wait (3000 ms), IIR coeff into g_torque_ctx
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800EB3E
-sub_0800ea94:
+torque_proc_load_params:
   0x0800ea94: 80b5      push     {r7, lr}
   0x0800ea96: 43f6683c  movw     ip, #0x3b68
-  0x0800ea9a: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800ea9a: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800ea9e: 9cf89401  ldrb.w   r0, [ip, #0x194]
   0x0800eaa2: 0328      cmp      r0, #3
   0x0800eaa4: 00d0      beq      #0x800eaa8
   0x0800eaa6: a8b9      cbnz     r0, #0x800ead4
   0x0800eaa8: 41f2f861  movw     r1, #0x16f8
   0x0800eaac: 9cf89b31  ldrb.w   r3, [ip, #0x19b]
-  0x0800eab0: c2f20001  movt     r1, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x0800eab0: c2f20001  movt     r1, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x0800eab4: bcf89601  ldrh.w   r0, [ip, #0x196]
   0x0800eab8: 0b75      strb     r3, [r1, #0x14]
   0x0800eaba: 9cf89531  ldrb.w   r3, [ip, #0x195]
@@ -5843,7 +5851,7 @@ sub_0800ea94:
   0x0800ead0: 4a74      strb     r2, [r1, #0x11]
   0x0800ead2: 0fe0      b        #0x800eaf4
   0x0800ead4: 41f2f860  movw     r0, #0x16f8
-  0x0800ead8: c2f20000  movt     r0, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x0800ead8: c2f20000  movt     r0, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x0800eadc: 0021      movs     r1, #0
   0x0800eade: 0174      strb     r1, [r0, #0x10]
   0x0800eae0: a0f85810  strh.w   r1, [r0, #0x58]
@@ -5892,19 +5900,20 @@ sub_0800ea94:
   0x0800eb60: 80bd      pop      {r7, pc}
 
 ; ===========================================================================
-; Function: sub_0800eb62 @ 0x0800EB62 (size=642 bytes, subsystem=control)
-; Callers:  sub_0801c314
-; Callees:  0x0800EC48, 0x0800EC4E, 0x0800ECB0, 0x0800ECB6, 0x0800ECFA, 0x0800ECFE, 0x0800ED4E, 0x0800ED92, sub_0801a740, sub_0801a74a
-sub_0800eb62:
+; Function: torque_proc_tick_10ms @ 0x0800EB62 (size=642 bytes, subsystem=control)
+; Note:     10ms torque processor: coasting dynamic re-zero (750..995 mV), hardcoded +245 mV (0xF5) startup deadzone @ 0x0800ED08, IIR filter
+; Callers:  ride_control_scheduler_1ms
+; Callees:  0x0800EC48, 0x0800EC4E, 0x0800ECB0, 0x0800ECB6, 0x0800ECFA, 0x0800ECFE, 0x0800ED4E, 0x0800ED92, iir_filter_reset, iir_filter_step
+torque_proc_tick_10ms:
   0x0800eb62: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x0800eb66: 43f66839  movw     sb, #0x3b68
-  0x0800eb6a: c2f20009  movt     sb, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800eb6a: c2f20009  movt     sb, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800eb6e: 09f18402  add.w    r2, sb, #0x84
   0x0800eb72: 07ca      ldm      r2, {r0, r1, r2}
   0x0800eb74: 41f2f865  movw     r5, #0x16f8
   0x0800eb78: 0788      ldrh     r7, [r0]
   0x0800eb7a: b9f890e0  ldrh.w   lr, [sb, #0x90]
-  0x0800eb7e: c2f20005  movt     r5, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x0800eb7e: c2f20005  movt     r5, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x0800eb82: 2f80      strh     r7, [r5]
   0x0800eb84: a5f802e0  strh.w   lr, [r5, #2]
   0x0800eb88: b9f99230  ldrsh.w  r3, [sb, #0x92]
@@ -5916,7 +5925,7 @@ sub_0800eb62:
   0x0800eb98: 41f27040  movw     r0, #0x1470
   0x0800eb9c: 92f80080  ldrb.w   r8, [r2]
   0x0800eba0: 99f8e022  ldrb.w   r2, [sb, #0x2e0]
-  0x0800eba4: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0800eba4: c2f20000  movt     r0, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0800eba8: b0f8eec0  ldrh.w   ip, [r0, #0xee]
   0x0800ebac: 99f894a2  ldrb.w   sl, [sb, #0x294]
   0x0800ebb0: 2a72      strb     r2, [r5, #8]
@@ -6073,10 +6082,10 @@ sub_0800eb62:
   0x0800ed2a: a5f84000  strh.w   r0, [r5, #0x40]
   0x0800ed2e: 04d0      beq      #0x800ed3a
   0x0800ed30: 05f14000  add.w    r0, r5, #0x40
-  0x0800ed34: 0bf009fd  bl       #0x801a74a ; sub_0801a74a
+  0x0800ed34: 0bf009fd  bl       #0x801a74a ; iir_filter_step
   0x0800ed38: 03e0      b        #0x800ed42
   0x0800ed3a: 05f14000  add.w    r0, r5, #0x40
-  0x0800ed3e: 0bf0fffc  bl       #0x801a740 ; sub_0801a740
+  0x0800ed3e: 0bf0fffc  bl       #0x801a740 ; iir_filter_reset
   0x0800ed42: b5f84c00  ldrh.w   r0, [r5, #0x4c]
   0x0800ed46: 95f80780  ldrb.w   r8, [r5, #7]
   0x0800ed4a: a5f85800  strh.w   r0, [r5, #0x58]
@@ -6135,11 +6144,11 @@ sub_0800eb62:
 
 ; ===========================================================================
 ; Function: sub_0800ede4 @ 0x0800EDE4 (size=252 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 sub_0800ede4:
   0x0800ede4: 80b5      push     {r7, lr}
   0x0800ede6: 43f6683c  movw     ip, #0x3b68
-  0x0800edea: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800edea: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800edee: 9cf80030  ldrb.w   r3, [ip]
   0x0800edf2: bcf81a20  ldrh.w   r2, [ip, #0x1a]
   0x0800edf6: 41f2547e  movw     lr, #0x1754
@@ -6234,19 +6243,19 @@ sub_0800eee0:
   0x0800eee8: 0021      movs     r1, #0
   0x0800eeea: 4184      strh     r1, [r0, #0x22]
   0x0800eeec: 43f66831  movw     r1, #0x3b68
-  0x0800eef0: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800eef0: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800eef4: 6831      adds     r1, #0x68
   0x0800eef6: 0160      str      r1, [r0]
   0x0800eef8: 7047      bx       lr
 
 ; ===========================================================================
 ; Function: sub_0800eefa @ 0x0800EEFA (size=170 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 ; Callees:  0x0800EF62
 sub_0800eefa:
   0x0800eefa: 2de9f043  push.w   {r4, r5, r6, r7, r8, sb, lr}
   0x0800eefe: 43f66830  movw     r0, #0x3b68
-  0x0800ef02: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800ef02: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800ef06: 41f25471  movw     r1, #0x1754
   0x0800ef0a: b0f8bc21  ldrh.w   r2, [r0, #0x1bc]
   0x0800ef0e: c2f20001  movt     r1, #0x2000 ; =0x20001754 (g_bss_20001754)
@@ -6303,12 +6312,12 @@ sub_0800eefa:
 
 ; ===========================================================================
 ; Function: sub_0800efa4 @ 0x0800EFA4 (size=292 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800F04E, 0x0800F052, 0x0800F062, 0x0800F072, 0x0800F07A
 sub_0800efa4:
   0x0800efa4: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x0800efa8: 43f6683c  movw     ip, #0x3b68
-  0x0800efac: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800efac: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800efb0: 9cf89e00  ldrb.w   r0, [ip, #0x9e]
   0x0800efb4: bcf81a80  ldrh.w   r8, [ip, #0x1a]
   0x0800efb8: 41f25471  movw     r1, #0x1754
@@ -6418,10 +6427,10 @@ sub_0800efa4:
 
 ; ===========================================================================
 ; Function: sub_0800f0c8 @ 0x0800F0C8 (size=486 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 sub_0800f0c8:
   0x0800f0c8: 43f66830  movw     r0, #0x3b68
-  0x0800f0cc: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800f0cc: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800f0d0: 41f29471  movw     r1, #0x1794
   0x0800f0d4: 8379      ldrb     r3, [r0, #6]
   0x0800f0d6: c2f20001  movt     r1, #0x2000 ; =0x20001794 (g_bss_20001794)
@@ -6600,10 +6609,10 @@ sub_0800f0c8:
 
 ; ===========================================================================
 ; Function: sub_0800f2ae @ 0x0800F2AE (size=48 bytes, subsystem=control)
-; Callers:  sub_0801c408
+; Callers:  ctrl_load_all_params
 sub_0800f2ae:
   0x0800f2ae: 43f66830  movw     r0, #0x3b68
-  0x0800f2b2: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800f2b2: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800f2b6: b0f82211  ldrh.w   r1, [r0, #0x122]
   0x0800f2ba: 41f20032  movw     r2, #0x1300
   0x0800f2be: b0f82431  ldrh.w   r3, [r0, #0x124]
@@ -6620,7 +6629,7 @@ sub_0800f2ae:
 
 ; ===========================================================================
 ; Function: sub_0800f2de @ 0x0800F2DE (size=204 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0800F322, 0x0800F35E
 sub_0800f2de:
   0x0800f2de: 10b5      push     {r4, lr}
@@ -6628,7 +6637,7 @@ sub_0800f2de:
   0x0800f2e4: 43f6683e  movw     lr, #0x3b68
   0x0800f2e8: 41f20031  movw     r1, #0x1300
   0x0800f2ec: c2f20003  movt     r3, #0x2000 ; =0x20001168 (g_bss_20001168)
-  0x0800f2f0: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0800f2f0: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0800f2f4: c2f20001  movt     r1, #0x2000 ; =0x20001300 (g_bss_20001300)
   0x0800f2f8: 1b68      ldr      r3, [r3]
   0x0800f2fa: 9ef83740  ldrb.w   r4, [lr, #0x37]
@@ -7362,7 +7371,7 @@ sub_0800f984:
   0x0800fab4: d7f8e101  ldr.w    r0, [r7, #0x1e1]
   0x0800fab8: 44f28402  movw     r2, #0x4084
   0x0800fabc: 0178      ldrb     r1, [r0]
-  0x0800fabe: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800fabe: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_param_store)
   0x0800fac2: 0131      adds     r1, #1
   0x0800fac4: 0170      strb     r1, [r0]
   0x0800fac6: b2f8c300  ldrh.w   r0, [r2, #0xc3]
@@ -7420,7 +7429,7 @@ sub_0800f984:
   0x0800fb52: d7f8d101  ldr.w    r0, [r7, #0x1d1]
   0x0800fb56: 1ee1      b        #0x800fd96
   0x0800fb58: 44f28400  movw     r0, #0x4084
-  0x0800fb5c: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0800fb5c: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0800fb60: b0f8c310  ldrh.w   r1, [r0, #0xc3]
   0x0800fb64: 42f21112  movw     r2, #0x2111
   0x0800fb68: 9142      cmp      r1, r2
@@ -7960,7 +7969,7 @@ sub_08010098:
   0x080100c8: 2044      add      r0, r4
   0x080100ca: 80f86610  strb.w   r1, [r0, #0x66]
   0x080100ce: 44f28402  movw     r2, #0x4084
-  0x080100d2: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x080100d2: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_param_store)
   0x080100d6: b2f8c300  ldrh.w   r0, [r2, #0xc3]
   0x080100da: 42f21111  movw     r1, #0x2111
   0x080100de: 8842      cmp      r0, r1
@@ -9808,7 +9817,7 @@ sub_08011538:
   0x08011570: 7971      .hword   0x7971 ; switch_tbl
   0x08011572: 41f2f411  movw     r1, #0x11f4
   0x08011576: 8388      ldrh     r3, [r0, #4]
-  0x08011578: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x08011578: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0801157c: 0122      movs     r2, #1
   0x0801157e: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x08011582: cb85      strh     r3, [r1, #0x2e]
@@ -9818,7 +9827,7 @@ sub_08011538:
   0x0801158e: 0021      movs     r1, #0
   0x08011590: 0171      strb     r1, [r0, #4]
   0x08011592: 41f2f410  movw     r0, #0x11f4
-  0x08011596: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x08011596: c2f20000  movt     r0, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0801159a: 80f82d10  strb.w   r1, [r0, #0x2d]
   0x0801159e: c0e90c11  strd     r1, r1, [r0, #0x30]
   0x080115a2: 7047      bx       lr
@@ -9827,25 +9836,25 @@ sub_08011538:
   0x080115a8: ff29      cmp      r1, #0xff
   0x080115aa: 5ad1      bne      #0x8011662
   0x080115ac: 41f2f411  movw     r1, #0x11f4
-  0x080115b0: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x080115b0: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x080115b4: 0022      movs     r2, #0
   0x080115b6: 46e0      b        #0x8011646
   0x080115b8: 41f2f411  movw     r1, #0x11f4
   0x080115bc: 8388      ldrh     r3, [r0, #4]
-  0x080115be: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x080115be: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x080115c2: 0222      movs     r2, #2
   0x080115c4: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x080115c8: 4b86      strh     r3, [r1, #0x32]
   0x080115ca: 4ae0      b        #0x8011662
   0x080115cc: 41f2f411  movw     r1, #0x11f4
   0x080115d0: 8388      ldrh     r3, [r0, #4]
-  0x080115d2: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x080115d2: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x080115d6: 0322      movs     r2, #3
   0x080115d8: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x080115dc: 0b86      strh     r3, [r1, #0x30]
   0x080115de: 40e0      b        #0x8011662
   0x080115e0: 41f2f411  movw     r1, #0x11f4
-  0x080115e4: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x080115e4: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x080115e8: 0a22      movs     r2, #0xa
   0x080115ea: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x080115ee: 8288      ldrh     r2, [r0, #4]
@@ -9855,13 +9864,13 @@ sub_08011538:
   0x080115f6: 34e0      b        #0x8011662
   0x080115f8: 41f2f411  movw     r1, #0x11f4
   0x080115fc: 4368      ldr      r3, [r0, #4]
-  0x080115fe: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x080115fe: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x08011602: 0b22      movs     r2, #0xb
   0x08011604: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x08011608: c1f83230  str.w    r3, [r1, #0x32]
   0x0801160c: 29e0      b        #0x8011662
   0x0801160e: 41f2f411  movw     r1, #0x11f4
-  0x08011612: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x08011612: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x08011616: 0c22      movs     r2, #0xc
   0x08011618: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x0801161c: 8288      ldrh     r2, [r0, #4]
@@ -9869,20 +9878,20 @@ sub_08011538:
   0x08011620: 0a86      strh     r2, [r1, #0x30]
   0x08011622: 1de0      b        #0x8011660
   0x08011624: 41f2f411  movw     r1, #0x11f4
-  0x08011628: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x08011628: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0801162c: 0d22      movs     r2, #0xd
   0x0801162e: 12e0      b        #0x8011656
   0x08011630: 41f2f411  movw     r1, #0x11f4
-  0x08011634: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x08011634: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x08011638: 1522      movs     r2, #0x15
   0x0801163a: 04e0      b        #0x8011646
   0x0801163c: 41f2f411  movw     r1, #0x11f4
-  0x08011640: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x08011640: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x08011644: 1622      movs     r2, #0x16
   0x08011646: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x0801164a: 0ae0      b        #0x8011662
   0x0801164c: 41f2f411  movw     r1, #0x11f4
-  0x08011650: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x08011650: c2f20001  movt     r1, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x08011654: 1722      movs     r2, #0x17
   0x08011656: 81f82d20  strb.w   r2, [r1, #0x2d]
   0x0801165a: 8288      ldrh     r2, [r0, #4]
@@ -9945,7 +9954,7 @@ sub_08011538:
   0x08011704: 06e0      b        #0x8011714
   0x08011706: 408a      ldrh     r0, [r0, #0x12]
   0x08011708: 41f27041  movw     r1, #0x1470
-  0x0801170c: c2f20001  movt     r1, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0801170c: c2f20001  movt     r1, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x08011710: a1f8d800  strh.w   r0, [r1, #0xd8]
   0x08011714: 44f22400  movw     r0, #0x4024
   0x08011718: c2f20000  movt     r0, #0x2000 ; =0x20004024 (g_bss_20004024)
@@ -10261,7 +10270,7 @@ sub_080119ec:
   0x080119ee: 41f26811  movw     r1, #0x1168
   0x080119f2: 40f6ec12  movw     r2, #0x9ec
   0x080119f6: c2f20001  movt     r1, #0x2000 ; =0x20001168 (g_bss_20001168)
-  0x080119fa: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080119fa: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_hw_state)
   0x080119fe: d1f800c0  ldr.w    ip, [r1]
   0x08011a02: 92f8e832  ldrb.w   r3, [r2, #0x2e8]
   0x08011a06: 92f8ee12  ldrb.w   r1, [r2, #0x2ee]
@@ -10286,7 +10295,7 @@ sub_080119ec:
   0x08011a48: b3f8e830  ldrh.w   r3, [r3, #0xe8]
   0x08011a4c: 43f6683e  movw     lr, #0x3b68
   0x08011a50: a0f81b10  strh.w   r1, [r0, #0x1b]
-  0x08011a54: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x08011a54: c2f2000e  movt     lr, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x08011a58: b2f80813  ldrh.w   r1, [r2, #0x308]
   0x08011a5c: a0f81d30  strh.w   r3, [r0, #0x1d]
   0x08011a60: bef82030  ldrh.w   r3, [lr, #0x20]
@@ -10299,7 +10308,7 @@ sub_080119ec:
   0x08011a7a: b2f8bc22  ldrh.w   r2, [r2, #0x2bc]
   0x08011a7e: a0f82510  strh.w   r1, [r0, #0x25]
   0x08011a82: 43f21061  movw     r1, #0x3610
-  0x08011a86: c2f20001  movt     r1, #0x2000 ; =0x20003610 (g_bss_20003610)
+  0x08011a86: c2f20001  movt     r1, #0x2000 ; =0x20003610 (g_cadence_ctx)
   0x08011a8a: 91f87810  ldrb.w   r1, [r1, #0x78]
   0x08011a8e: bcf1000f  cmp.w    ip, #0
   0x08011a92: a0f82720  strh.w   r2, [r0, #0x27]
@@ -10308,7 +10317,7 @@ sub_080119ec:
   0x08011a9c: 0221      movs     r1, #2
   0x08011a9e: 09e0      b        #0x8011ab4
   0x08011aa0: 44f23401  movw     r1, #0x4034
-  0x08011aa4: c2f20001  movt     r1, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x08011aa4: c2f20001  movt     r1, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x08011aa8: 91f83710  ldrb.w   r1, [r1, #0x37]
   0x08011aac: 0029      cmp      r1, #0
   0x08011aae: 14bf      ite      ne
@@ -10412,7 +10421,7 @@ sub_08011ad8:
   0x08011bd6: 00eb4102  add.w    r2, r0, r1, lsl #1
   0x08011bda: 40f6ec1e  movw     lr, #0x9ec
   0x08011bde: d386      strh     r3, [r2, #0x36]
-  0x08011be0: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08011be0: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_hw_state)
   0x08011be4: bef81233  ldrh.w   r3, [lr, #0x312]
   0x08011be8: a2f83631  strh.w   r3, [r2, #0x136]
   0x08011bec: bef81433  ldrh.w   r3, [lr, #0x314]
@@ -10450,7 +10459,7 @@ sub_08011ad8:
   0x08011c66: 9ef88623  ldrb.w   r2, [lr, #0x386]
   0x08011c6a: 27e0      b        #0x8011cbc
   0x08011c6c: 43f2106c  movw     ip, #0x3610
-  0x08011c70: c2f2000c  movt     ip, #0x2000 ; =0x20003610 (g_bss_20003610)
+  0x08011c70: c2f2000c  movt     ip, #0x2000 ; =0x20003610 (g_cadence_ctx)
   0x08011c74: 90f83210  ldrb.w   r1, [r0, #0x32]
   0x08011c78: 9cf820e0  ldrb.w   lr, [ip, #0x20]
   0x08011c7c: 9cf92220  ldrsb.w  r2, [ip, #0x22]
@@ -10459,7 +10468,7 @@ sub_08011ad8:
   0x08011c88: a3f83621  strh.w   r2, [r3, #0x136]
   0x08011c8c: bcf87ce0  ldrh.w   lr, [ip, #0x7c]
   0x08011c90: 41f2f86c  movw     ip, #0x16f8
-  0x08011c94: c2f2000c  movt     ip, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x08011c94: c2f2000c  movt     ip, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x08011c98: 9cf80620  ldrb.w   r2, [ip, #6]
   0x08011c9c: a3f836e2  strh.w   lr, [r3, #0x236]
   0x08011ca0: a3f83623  strh.w   r2, [r3, #0x336]
@@ -10572,13 +10581,13 @@ sub_08011ad8:
   0x08011e42: bef86821  ldrh.w   r2, [lr, #0x168]
   0x08011e46: bae1      b        #0x80121be
   0x08011e48: 40f6ec12  movw     r2, #0x9ec
-  0x08011e4c: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08011e4c: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_hw_state)
   0x08011e50: 90f83210  ldrb.w   r1, [r0, #0x32]
   0x08011e54: b2f8d022  ldrh.w   r2, [r2, #0x2d0]
   0x08011e58: 00eb4103  add.w    r3, r0, r1, lsl #1
   0x08011e5c: da86      strh     r2, [r3, #0x36]
   0x08011e5e: 43f66832  movw     r2, #0x3b68
-  0x08011e62: c2f20002  movt     r2, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x08011e62: c2f20002  movt     r2, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x08011e66: b2f8a622  ldrh.w   r2, [r2, #0x2a6]
   0x08011e6a: 41f2802c  movw     ip, #0x1280
   0x08011e6e: a3f83621  strh.w   r2, [r3, #0x136]
@@ -10609,7 +10618,7 @@ sub_08011ad8:
   0x08011ecc: bcf85221  ldrh.w   r2, [ip, #0x152]
   0x08011ed0: a3f83623  strh.w   r2, [r3, #0x336]
   0x08011ed4: 44f23402  movw     r2, #0x4034
-  0x08011ed8: c2f20002  movt     r2, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x08011ed8: c2f20002  movt     r2, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x08011edc: 128f      ldrh     r2, [r2, #0x38]
   0x08011ede: a3f83624  strh.w   r2, [r3, #0x436]
   0x08011ee2: bcf81820  ldrh.w   r2, [ip, #0x18]
@@ -10620,7 +10629,7 @@ sub_08011ad8:
   0x08011ef6: 62e1      b        #0x80121be
   0x08011ef8: 40f6ec1c  movw     ip, #0x9ec
   0x08011efc: 40f2000e  movw     lr, #0
-  0x08011f00: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08011f00: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_hw_state)
   0x08011f04: 90f83210  ldrb.w   r1, [r0, #0x32]
   0x08011f08: c2f2000e  movt     lr, #0x2000 ; =0x20000000 (g_data_20000000)
   0x08011f0c: 9cf83430  ldrb.w   r3, [ip, #0x34]
@@ -10643,7 +10652,7 @@ sub_08011ad8:
   0x08011f4a: bcf81233  ldrh.w   r3, [ip, #0x312]
   0x08011f4e: a2f83636  strh.w   r3, [r2, #0x636]
   0x08011f52: 44f23402  movw     r2, #0x4034
-  0x08011f56: c2f20002  movt     r2, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x08011f56: c2f20002  movt     r2, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x08011f5a: 528f      ldrh     r2, [r2, #0x3a]
   0x08011f5c: 2fe1      b        #0x80121be
   0x08011f5e: 42f6d062  movw     r2, #0x2ed0
@@ -10707,36 +10716,36 @@ sub_08011ad8:
   0x08012026: a4f83635  strh.w   r3, [r4, #0x536]
   0x0801202a: c8e0      b        #0x80121be
   0x0801202c: 43f2106c  movw     ip, #0x3610
-  0x08012030: c2f2000c  movt     ip, #0x2000 ; =0x20003610 (g_bss_20003610)
+  0x08012030: c2f2000c  movt     ip, #0x2000 ; =0x20003610 (g_cadence_ctx)
   0x08012034: 90f83210  ldrb.w   r1, [r0, #0x32]
   0x08012038: bcf87e30  ldrh.w   r3, [ip, #0x7e]
   0x0801203c: 00eb4104  add.w    r4, r0, r1, lsl #1
   0x08012040: e386      strh     r3, [r4, #0x36]
   0x08012042: 43f66832  movw     r2, #0x3b68
   0x08012046: bcf87c30  ldrh.w   r3, [ip, #0x7c]
-  0x0801204a: c2f20002  movt     r2, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801204a: c2f20002  movt     r2, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801204e: d2f88820  ldr.w    r2, [r2, #0x88]
   0x08012052: a4f83631  strh.w   r3, [r4, #0x136]
   0x08012056: 1278      ldrb     r2, [r2]
   0x08012058: a4f83622  strh.w   r2, [r4, #0x236]
   0x0801205c: 41f2f862  movw     r2, #0x16f8
-  0x08012060: c2f20002  movt     r2, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x08012060: c2f20002  movt     r2, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x08012064: 538d      ldrh     r3, [r2, #0x2a]
   0x08012066: a4f83633  strh.w   r3, [r4, #0x336]
   0x0801206a: b2f85820  ldrh.w   r2, [r2, #0x58]
   0x0801206e: a4f83624  strh.w   r2, [r4, #0x436]
   0x08012072: 41f27042  movw     r2, #0x1470
-  0x08012076: c2f20002  movt     r2, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x08012076: c2f20002  movt     r2, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0801207a: b2f8ec20  ldrh.w   r2, [r2, #0xec]
   0x0801207e: a4f83625  strh.w   r2, [r4, #0x536]
   0x08012082: bcf82e20  ldrh.w   r2, [ip, #0x2e]
   0x08012086: a4f83626  strh.w   r2, [r4, #0x636]
   0x0801208a: 41f2f412  movw     r2, #0x11f4
-  0x0801208e: c2f20002  movt     r2, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x0801208e: c2f20002  movt     r2, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x08012092: b2f86c20  ldrh.w   r2, [r2, #0x6c]
   0x08012096: 92e0      b        #0x80121be
   0x08012098: 41f27042  movw     r2, #0x1470
-  0x0801209c: c2f20002  movt     r2, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0801209c: c2f20002  movt     r2, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x080120a0: 90f83210  ldrb.w   r1, [r0, #0x32]
   0x080120a4: 5389      ldrh     r3, [r2, #0xa]
   0x080120a6: 00eb4104  add.w    r4, r0, r1, lsl #1
@@ -10750,7 +10759,7 @@ sub_08011ad8:
   0x080120c0: a4f83623  strh.w   r2, [r4, #0x336]
   0x080120c4: a4f83624  strh.w   r2, [r4, #0x436]
   0x080120c8: a4f83625  strh.w   r2, [r4, #0x536]
-  0x080120cc: c2f20003  movt     r3, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x080120cc: c2f20003  movt     r3, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x080120d0: b3f86c30  ldrh.w   r3, [r3, #0x6c]
   0x080120d4: a4f83636  strh.w   r3, [r4, #0x636]
   0x080120d8: 71e0      b        #0x80121be
@@ -12230,7 +12239,7 @@ sub_0801313c:
 
 ; ===========================================================================
 ; Function: sub_080131aa @ 0x080131AA (size=10 bytes, subsystem=control)
-; Callers:  sub_08014094, sub_08016230, foc_isr_task_080164c6, sub_08016708, sub_08016c5a, sub_08016d28, sub_08016d56, sub_080187cc, sub_0801898a, foc_isr_task_08019c04, sub_08019da0, sub_08019df0 ...
+; Callers:  sub_08014094, sub_08016230, foc_isr_task_080164c6, sub_08016708, sub_08016c5a, sub_08016d28, sub_08016d56, cadence_sensor_init_state, cadence_sensor_tick_1ms, foc_isr_task_08019c04, sub_08019da0, sub_08019df0 ...
 sub_080131aa:
   0x080131aa: 8068      ldr      r0, [r0, #8]
   0x080131ac: 0840      ands     r0, r1
@@ -12593,7 +12602,7 @@ sub_080134bc:
 
 ; ===========================================================================
 ; Function: sub_0801353c @ 0x0801353C (size=180 bytes, subsystem=control)
-; Callers:  sub_0800afd8, sub_0800d80c, sub_0800e208, sub_080142da
+; Callers:  battery_soc_tick_100ms, pas_assist_tick_10ms, sub_0800e208, sub_080142da
 ; Callees:  0x08013560, 0x0801359E, 0x080135A8, 0x080135B0, 0x080135B4
 sub_0801353c:
   0x0801353c: 70b5      push     {r4, r5, r6, lr}
@@ -12714,7 +12723,7 @@ sub_08013d52:
 
 ; ===========================================================================
 ; Function: sub_08013d66 @ 0x08013D66 (size=86 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_08013d66:
   0x08013d66: 43f2b420  movw     r0, #0x32b4
   0x08013d6a: 40f61041  movw     r1, #0xc10
@@ -12722,7 +12731,7 @@ sub_08013d66:
   0x08013d72: c0f20b01  movt     r1, #0xb ; =0x000B0C10
   0x08013d76: c0f83a10  str.w    r1, [r0, #0x3a]
   0x08013d7a: 40f6ec11  movw     r1, #0x9ec
-  0x08013d7e: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08013d7e: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x08013d82: b1f8d630  ldrh.w   r3, [r1, #0xd6]
   0x08013d86: 91f8db20  ldrb.w   r2, [r1, #0xdb]
   0x08013d8a: b1f8d810  ldrh.w   r1, [r1, #0xd8]
@@ -12758,13 +12767,13 @@ sub_08013dbc:
 
 ; ===========================================================================
 ; Function: sub_08013dd0 @ 0x08013DD0 (size=684 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  0x08013F2A, 0x08013F8A, 0x08013F90, 0x08014064
 sub_08013dd0:
   0x08013dd0: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x08013dd4: 88b0      sub      sp, #0x20
   0x08013dd6: 40f6ec1a  movw     sl, #0x9ec
-  0x08013dda: c2f2000a  movt     sl, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08013dda: c2f2000a  movt     sl, #0x2000 ; =0x200009EC (g_hw_state)
   0x08013dde: baf89220  ldrh.w   r2, [sl, #0x92]
   0x08013de2: baf89470  ldrh.w   r7, [sl, #0x94]
   0x08013de6: 40f23560  movw     r0, #0x635
@@ -12978,10 +12987,10 @@ sub_08013dd0:
 
 ; ===========================================================================
 ; Function: sub_0801407c @ 0x0801407C (size=24 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_0801407c:
   0x0801407c: 40f6ec10  movw     r0, #0x9ec
-  0x08014080: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08014080: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08014084: 90f80a01  ldrb.w   r0, [r0, #0x10a]
   0x08014088: 43f21031  movw     r1, #0x3310
   0x0801408c: c2f20001  movt     r1, #0x2000 ; =0x20003310 (g_bss_20003310)
@@ -12990,12 +12999,12 @@ sub_0801407c:
 
 ; ===========================================================================
 ; Function: sub_08014094 @ 0x08014094 (size=200 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  sub_080131aa, sub_080131d2
 sub_08014094:
   0x08014094: b0b5      push     {r4, r5, r7, lr}
   0x08014096: 40f6ec14  movw     r4, #0x9ec
-  0x0801409a: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801409a: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801409e: d4f89801  ldr.w    r0, [r4, #0x198]
   0x080140a2: b4f89c11  ldrh.w   r1, [r4, #0x19c]
   0x080140a6: fff780f8  bl       #0x80131aa ; sub_080131aa
@@ -13100,8 +13109,8 @@ sub_0801424e:
 
 ; ===========================================================================
 ; Function: sub_080142da @ 0x080142DA (size=246 bytes, subsystem=control)
-; Callers:  main_state_machine_tick, sub_0801f294
-; Callees:  sub_0801353c, sub_08017e02, sub_08017e4c, sub_0801a74a
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
+; Callees:  sub_0801353c, sub_08017e02, sub_08017e4c, iir_filter_step
 sub_080142da:
   0x080142da: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x080142de: 03f090fd  bl       #0x8017e02 ; sub_08017e02
@@ -13130,15 +13139,15 @@ sub_080142da:
   0x0801432a: a6f84001  strh.w   r0, [r6, #0x140]
   0x0801432e: 06f58a70  add.w    r0, r6, #0x114
   0x08014332: a6f81411  strh.w   r1, [r6, #0x114]
-  0x08014336: 06f008fa  bl       #0x801a74a ; sub_0801a74a
+  0x08014336: 06f008fa  bl       #0x801a74a ; iir_filter_step
   0x0801433a: b6f82001  ldrh.w   r0, [r6, #0x120]
   0x0801433e: 40f6ec17  movw     r7, #0x9ec
-  0x08014342: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08014342: c2f20007  movt     r7, #0x2000 ; =0x200009EC (g_hw_state)
   0x08014346: b6f84011  ldrh.w   r1, [r6, #0x140]
   0x0801434a: a7f81e03  strh.w   r0, [r7, #0x31e]
   0x0801434e: 06f59270  add.w    r0, r6, #0x124
   0x08014352: a6f82411  strh.w   r1, [r6, #0x124]
-  0x08014356: 06f0f8f9  bl       #0x801a74a ; sub_0801a74a
+  0x08014356: 06f0f8f9  bl       #0x801a74a ; iir_filter_step
   0x0801435a: b7f91e13  ldrsh.w  r1, [r7, #0x31e]
   0x0801435e: 46f26762  movw     r2, #0x6667
   0x08014362: b6f93001  ldrsh.w  r0, [r6, #0x130]
@@ -13180,7 +13189,7 @@ sub_080142da:
 
 ; ===========================================================================
 ; Function: sub_0801453e @ 0x0801453E (size=22 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_0801453e:
   0x0801453e: 43f26430  movw     r0, #0x3364
   0x08014542: 40f65101  movw     r1, #0x851
@@ -13191,12 +13200,12 @@ sub_0801453e:
 
 ; ===========================================================================
 ; Function: sub_08014554 @ 0x08014554 (size=148 bytes, subsystem=control)
-; Callers:  sub_0801f294
-; Callees:  0x080145AC, sub_0801a74a
+; Callers:  hw_sensor_comms_scheduler_1ms
+; Callees:  0x080145AC, iir_filter_step
 sub_08014554:
   0x08014554: b0b5      push     {r4, r5, r7, lr}
   0x08014556: 40f6ec15  movw     r5, #0x9ec
-  0x0801455a: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801455a: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801455e: b5f90803  ldrsh.w  r0, [r5, #0x308]
   0x08014562: b5f80613  ldrh.w   r1, [r5, #0x306]
   0x08014566: 44f6d353  movw     r3, #0x4dd3
@@ -13241,7 +13250,7 @@ sub_08014554:
   0x080145ca: 2183      strh     r1, [r4, #0x18]
   0x080145cc: 24f8080f  strh     r0, [r4, #8]!
   0x080145d0: 2046      mov      r0, r4
-  0x080145d2: 06f0baf8  bl       #0x801a74a ; sub_0801a74a
+  0x080145d2: 06f0baf8  bl       #0x801a74a ; iir_filter_step
   0x080145d6: a089      ldrh     r0, [r4, #0xc]
   0x080145d8: d5f89412  ldr.w    r1, [r5, #0x294]
   0x080145dc: 0880      strh     r0, [r1]
@@ -13251,11 +13260,11 @@ sub_08014554:
 
 ; ===========================================================================
 ; Function: sub_080145e8 @ 0x080145E8 (size=66 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  0x08014620, 0x08014626
 sub_080145e8:
   0x080145e8: 40f6ec11  movw     r1, #0x9ec
-  0x080145ec: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080145ec: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x080145f0: 91f80303  ldrb.w   r0, [r1, #0x303]
   0x080145f4: 0128      cmp      r0, #1
   0x080145f6: 43f28830  movw     r0, #0x3388
@@ -13284,10 +13293,10 @@ sub_080145e8:
 
 ; ===========================================================================
 ; Function: sub_080146a4 @ 0x080146A4 (size=38 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_080146a4:
   0x080146a4: 40f6ec10  movw     r0, #0x9ec
-  0x080146a8: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080146a8: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x080146ac: b0f8c210  ldrh.w   r1, [r0, #0xc2]
   0x080146b0: 43f28832  movw     r2, #0x3388
   0x080146b4: c2f20002  movt     r2, #0x2000 ; =0x20003388 (g_bss_20003388)
@@ -13350,10 +13359,11 @@ sub_08014716:
   0x08014782: fae7      b        #0x801477a
 
 ; ===========================================================================
-; Function: sub_08015ac4 @ 0x08015AC4 (size=856 bytes, subsystem=control)
+; Function: param_apply_rodata_defaults_and_clamp @ 0x08015AC4 (size=856 bytes, subsystem=control)
+; Note:     Iterate 778-entry .rodata parameter descriptor tables: overwrite (flags & 3)==0 params from defaults and clamp all params to [min..max]
 ; Callers:  flash_param_sub_080147d4
 ; Callees:  0x08015BD8, 0x08015C1C, 0x08015C60, 0x08015C8C, sub_08016d00
-sub_08015ac4:
+param_apply_rodata_defaults_and_clamp:
   0x08015ac4: 2de9f043  push.w   {r4, r5, r6, r7, r8, sb, lr}
   0x08015ac8: 81b0      sub      sp, #4
   0x08015aca: 41f29c04  movw     r4, #0x109c
@@ -13643,7 +13653,7 @@ sub_08015ac4:
   0x08015dc0: 7ff46eaf  bne.w    #0x8015ca0
   0x08015dc4: 44f2840e  movw     lr, #0x4084
   0x08015dc8: 0022      movs     r2, #0
-  0x08015dca: c2f2000e  movt     lr, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08015dca: c2f2000e  movt     lr, #0x2000 ; =0x20004084 (g_param_store)
   0x08015dce: 41f2fd5c  movw     ip, #0x15fd
   0x08015dd2: 00bf      nop      
   0x08015dd4: 0eeb0204  add.w    r4, lr, r2
@@ -13671,7 +13681,7 @@ sub_08015ac4:
 
 ; ===========================================================================
 ; Function: sub_08015e54 @ 0x08015E54 (size=192 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  0x08015EAA, 0x08015F0C
 sub_08015e54:
   0x08015e54: 10b5      push     {r4, lr}
@@ -13679,7 +13689,7 @@ sub_08015e54:
   0x08015e5a: c2f2000c  movt     ip, #0x2000 ; =0x20000164 (g_data_20000164)
   0x08015e5e: bcf80600  ldrh.w   r0, [ip, #6]
   0x08015e62: 40f6ec1e  movw     lr, #0x9ec
-  0x08015e66: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08015e66: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_hw_state)
   0x08015e6a: 78b1      cbz      r0, #0x8015e8c
   0x08015e6c: 40f20001  movw     r1, #0
   0x08015e70: 43f29462  movw     r2, #0x3694
@@ -13737,12 +13747,12 @@ sub_08015e54:
 
 ; ===========================================================================
 ; Function: sub_08016230 @ 0x08016230 (size=90 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  sub_080131aa
 sub_08016230:
   0x08016230: 10b5      push     {r4, lr}
   0x08016232: 40f6ec14  movw     r4, #0x9ec
-  0x08016236: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016236: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801623a: d4f8a001  ldr.w    r0, [r4, #0x1a0]
   0x0801623e: b4f8a411  ldrh.w   r1, [r4, #0x1a4]
   0x08016242: fcf7b2ff  bl       #0x80131aa ; sub_080131aa
@@ -13781,7 +13791,7 @@ sub_08016230:
 ; Callees:  0x080162B0
 sub_0801628a:
   0x0801628a: 40f6ec10  movw     r0, #0x9ec
-  0x0801628e: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801628e: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016292: b0f87613  ldrh.w   r1, [r0, #0x376]
   0x08016296: 43f23522  movw     r2, #0x3235
   0x0801629a: 9142      cmp      r1, r2
@@ -13800,10 +13810,10 @@ sub_0801628a:
 
 ; ===========================================================================
 ; Function: sub_08016448 @ 0x08016448 (size=36 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_08016448:
   0x08016448: 40f6ec10  movw     r0, #0x9ec
-  0x0801644c: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801644c: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016450: b0f81801  ldrh.w   r0, [r0, #0x118]
   0x08016454: 43f2d452  movw     r2, #0x35d4
   0x08016458: 8100      lsls     r1, r0, #2
@@ -13852,13 +13862,13 @@ sub_0801646c:
   0x080164b4: f3db      blt      #0x801649e
   0x080164b6: 817b      ldrb     r1, [r0, #0xe]
   0x080164b8: 40f6ec10  movw     r0, #0x9ec
-  0x080164bc: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080164bc: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x080164c0: 80f8f212  strb.w   r1, [r0, #0x2f2]
   0x080164c4: 80bd      pop      {r7, pc}
 
 ; ===========================================================================
 ; Function: sub_0801660c @ 0x0801660C (size=124 bytes, subsystem=control)
-; Callers:  sub_08016ecc, main_state_machine_tick, sub_0801f294
+; Callers:  sub_08016ecc, main_state_machine_tick, hw_sensor_comms_scheduler_1ms
 sub_0801660c:
   0x0801660c: 80b5      push     {r7, lr}
   0x0801660e: 40f20000  movw     r0, #0
@@ -13877,7 +13887,7 @@ sub_0801660c:
   0x08016638: 130b      lsrs     r3, r2, #0xc
   0x0801663a: a0f83431  strh.w   r3, [r0, #0x134]
   0x0801663e: 40f6ec10  movw     r0, #0x9ec
-  0x08016642: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016642: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016646: b0f81833  ldrh.w   r3, [r0, #0x318]
   0x0801664a: a0f81013  strh.w   r1, [r0, #0x310]
   0x0801664e: 03eb4301  add.w    r1, r3, r3, lsl #1
@@ -13906,7 +13916,7 @@ sub_0801660c:
 sub_08016708:
   0x08016708: 80b5      push     {r7, lr}
   0x0801670a: 40f6ec11  movw     r1, #0x9ec
-  0x0801670e: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801670e: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016712: d1f8c001  ldr.w    r0, [r1, #0x1c0]
   0x08016716: b1f8c411  ldrh.w   r1, [r1, #0x1c4]
   0x0801671a: fcf746fd  bl       #0x80131aa ; sub_080131aa
@@ -13940,8 +13950,8 @@ sub_08016708:
 
 ; ===========================================================================
 ; Function: sub_0801675c @ 0x0801675C (size=122 bytes, subsystem=control)
-; Callers:  sub_0801f294
-; Callees:  sub_0801a74a
+; Callers:  hw_sensor_comms_scheduler_1ms
+; Callees:  iir_filter_step
 sub_0801675c:
   0x0801675c: 10b5      push     {r4, lr}
   0x0801675e: 43f29074  movw     r4, #0x3790
@@ -13949,7 +13959,7 @@ sub_0801675c:
   0x08016766: b4f8a800  ldrh.w   r0, [r4, #0xa8]
   0x0801676a: 70b1      cbz      r0, #0x801678a
   0x0801676c: 40f6ec12  movw     r2, #0x9ec
-  0x08016770: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016770: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016774: b4f8aa10  ldrh.w   r1, [r4, #0xaa]
   0x08016778: b2f8c822  ldrh.w   r2, [r2, #0x2c8]
   0x0801677c: 5143      muls     r1, r2, r1
@@ -13967,7 +13977,7 @@ sub_0801675c:
   0x080167a0: 04f52f70  add.w    r0, r4, #0x2bc
   0x080167a4: a4f8a610  strh.w   r1, [r4, #0xa6]
   0x080167a8: a4f8bc12  strh.w   r1, [r4, #0x2bc]
-  0x080167ac: 03f0cdff  bl       #0x801a74a ; sub_0801a74a
+  0x080167ac: 03f0cdff  bl       #0x801a74a ; iir_filter_step
   0x080167b0: b4f8c802  ldrh.w   r0, [r4, #0x2c8]
   0x080167b4: a18d      ldrh     r1, [r4, #0x2c]
   0x080167b6: 41f25972  movw     r2, #0x1759
@@ -14037,12 +14047,12 @@ sub_080167d6:
 
 ; ===========================================================================
 ; Function: sub_08016c5a @ 0x08016C5A (size=166 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  sub_080131aa, sub_080131b4, sub_080131d2, 0x08016CEC, 0x08016CFA
 sub_08016c5a:
   0x08016c5a: b0b5      push     {r4, r5, r7, lr}
   0x08016c5c: 40f6ec15  movw     r5, #0x9ec
-  0x08016c60: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016c60: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016c64: d5f8d001  ldr.w    r0, [r5, #0x1d0]
   0x08016c68: b5f8d411  ldrh.w   r1, [r5, #0x1d4]
   0x08016c6c: fcf79dfa  bl       #0x80131aa ; sub_080131aa
@@ -14105,7 +14115,7 @@ sub_08016c5a:
 
 ; ===========================================================================
 ; Function: sub_08016d00 @ 0x08016D00 (size=4 bytes, subsystem=control)
-; Callers:  flash_param_sub_080147d4, sub_08015ac4, main_state_machine_tick, sub_0801f294
+; Callers:  flash_param_sub_080147d4, param_apply_rodata_defaults_and_clamp, main_state_machine_tick, hw_sensor_comms_scheduler_1ms
 ; Callees:  iwdg_feed
 sub_08016d00:
   0x08016d00: fcf7babb  b.w      #0x8013478 ; iwdg_feed
@@ -14133,7 +14143,7 @@ sub_08016d04:
 sub_08016d28:
   0x08016d28: 10b5      push     {r4, lr}
   0x08016d2a: 40f6ec14  movw     r4, #0x9ec
-  0x08016d2e: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016d2e: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016d32: d4f8a001  ldr.w    r0, [r4, #0x1a0]
   0x08016d36: b4f8a411  ldrh.w   r1, [r4, #0x1a4]
   0x08016d3a: fcf736fa  bl       #0x80131aa ; sub_080131aa
@@ -14154,7 +14164,7 @@ sub_08016d28:
 sub_08016d56:
   0x08016d56: 80b5      push     {r7, lr}
   0x08016d58: 40f6ec11  movw     r1, #0x9ec
-  0x08016d5c: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016d5c: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016d60: d1f8c001  ldr.w    r0, [r1, #0x1c0]
   0x08016d64: b1f8c411  ldrh.w   r1, [r1, #0x1c4]
   0x08016d68: fcf71ffa  bl       #0x80131aa ; sub_080131aa
@@ -14184,12 +14194,12 @@ sub_08016d82:
 
 ; ===========================================================================
 ; Function: sub_08016d9c @ 0x08016D9C (size=304 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  0x08016E9C
 sub_08016d9c:
   0x08016d9c: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x08016da0: 40f6ec10  movw     r0, #0x9ec
-  0x08016da4: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016da4: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016da8: 43f21851  movw     r1, #0x3518
   0x08016dac: b0f8ea40  ldrh.w   r4, [r0, #0xea]
   0x08016db0: b0f8dc20  ldrh.w   r2, [r0, #0xdc]
@@ -14291,7 +14301,7 @@ sub_08016ecc:
   0x08016ece: fff79dfb  bl       #0x801660c ; sub_0801660c
   0x08016ed2: 40f6ec10  movw     r0, #0x9ec
   0x08016ed6: 43f21851  movw     r1, #0x3518
-  0x08016eda: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08016eda: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08016ede: c2f20001  movt     r1, #0x2000 ; =0x20003518 (g_bss_20003518)
   0x08016ee2: b0f81023  ldrh.w   r2, [r0, #0x310]
   0x08016ee6: 0b8b      ldrh     r3, [r1, #0x18]
@@ -14333,12 +14343,12 @@ sub_08016ecc:
 
 ; ===========================================================================
 ; Function: sub_08017572 @ 0x08017572 (size=166 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  sub_080131d2
 sub_08017572:
   0x08017572: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x08017576: 40f6ec15  movw     r5, #0x9ec
-  0x0801757a: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801757a: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801757e: 95f80b31  ldrb.w   r3, [r5, #0x10b]
   0x08017582: 43f29458  movw     r8, #0x3594
   0x08017586: d5f87802  ldr.w    r0, [r5, #0x278]
@@ -14387,12 +14397,12 @@ sub_08017572:
 
 ; ===========================================================================
 ; Function: sub_08017618 @ 0x08017618 (size=208 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  sub_080131d2
 sub_08017618:
   0x08017618: 70b5      push     {r4, r5, r6, lr}
   0x0801761a: 40f6ec14  movw     r4, #0x9ec
-  0x0801761e: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801761e: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x08017622: a378      ldrb     r3, [r4, #2]
   0x08017624: e078      ldrb     r0, [r4, #3]
   0x08017626: 43f29455  movw     r5, #0x3594
@@ -14477,11 +14487,11 @@ sub_080176e8:
 
 ; ===========================================================================
 ; Function: sub_08017700 @ 0x08017700 (size=92 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_08017700:
   0x08017700: 80b5      push     {r7, lr}
   0x08017702: 40f6ec1c  movw     ip, #0x9ec
-  0x08017706: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08017706: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801770a: 9cf80531  ldrb.w   r3, [ip, #0x105]
   0x0801770e: 9cf80601  ldrb.w   r0, [ip, #0x106]
   0x08017712: 43f2a45e  movw     lr, #0x35a4
@@ -14509,13 +14519,13 @@ sub_08017700:
 
 ; ===========================================================================
 ; Function: sub_0801775c @ 0x0801775C (size=396 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  0x080178E6
 sub_0801775c:
   0x0801775c: 43f2a45c  movw     ip, #0x35a4
   0x08017760: 40f6ec10  movw     r0, #0x9ec
   0x08017764: c2f2000c  movt     ip, #0x2000 ; =0x200035A4 (g_bss_200035a4)
-  0x08017768: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08017768: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801776c: 9cf80830  ldrb.w   r3, [ip, #8]
   0x08017770: 0278      ldrb     r2, [r0]
   0x08017772: 4178      ldrb     r1, [r0, #1]
@@ -14659,11 +14669,11 @@ sub_080178e8:
 
 ; ===========================================================================
 ; Function: sub_080178f6 @ 0x080178F6 (size=154 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_080178f6:
   0x080178f6: 70b5      push     {r4, r5, r6, lr}
   0x080178f8: 40f6ec1e  movw     lr, #0x9ec
-  0x080178fc: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080178fc: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_hw_state)
   0x08017900: bef98a40  ldrsh.w  r4, [lr, #0x8a]
   0x08017904: 40f2356c  movw     ip, #0x635
   0x08017908: 2203      lsls     r2, r4, #0xc
@@ -14744,7 +14754,7 @@ sub_08017e02:
   0x08017e38: 0121      movs     r1, #1
   0x08017e3a: 80f82810  strb.w   r1, [r0, #0x28]
   0x08017e3e: 40f6ec10  movw     r0, #0x9ec
-  0x08017e42: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08017e42: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08017e46: 80f8fe12  strb.w   r1, [r0, #0x2fe]
   0x08017e4a: 7047      bx       lr
 
@@ -14782,7 +14792,7 @@ sub_08017e4c:
   0x08017e8c: 08bf      it       eq
   0x08017e8e: 0146      moveq    r1, r0
   0x08017e90: 40f6ec10  movw     r0, #0x9ec
-  0x08017e94: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08017e94: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08017e98: 80f8ff12  strb.w   r1, [r0, #0x2ff]
   0x08017e9c: 7047      bx       lr
 
@@ -14792,7 +14802,7 @@ sub_08017e4c:
 sub_08017e9e:
   0x08017e9e: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x08017ea2: 40f6ec10  movw     r0, #0x9ec
-  0x08017ea6: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08017ea6: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08017eaa: 0022      movs     r2, #0
   0x08017eac: 0280      strh     r2, [r0]
   0x08017eae: 80f83420  strb.w   r2, [r0, #0x34]
@@ -14804,7 +14814,7 @@ sub_08017e9e:
   0x08017ec6: 44f28401  movw     r1, #0x4084
   0x08017eca: c0f8c822  str.w    r2, [r0, #0x2c8]
   0x08017ece: 4ff48052  mov.w    r2, #0x1000
-  0x08017ed2: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08017ed2: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x08017ed6: a0f8cc22  strh.w   r2, [r0, #0x2cc]
   0x08017eda: 5122      movs     r2, #0x51
   0x08017edc: 01f1aa03  add.w    r3, r1, #0xaa
@@ -14919,11 +14929,11 @@ sub_08017e9e:
 
 ; ===========================================================================
 ; Function: sub_080181c2 @ 0x080181C2 (size=80 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  0x08018200
 sub_080181c2:
   0x080181c2: 40f6ec1c  movw     ip, #0x9ec
-  0x080181c6: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080181c6: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_hw_state)
   0x080181ca: 9cf81621  ldrb.w   r2, [ip, #0x116]
   0x080181ce: 43f2e451  movw     r1, #0x35e4
   0x080181d2: bcf81831  ldrh.w   r3, [ip, #0x118]
@@ -14952,13 +14962,13 @@ sub_080181c2:
 
 ; ===========================================================================
 ; Function: sub_08018212 @ 0x08018212 (size=178 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  0x0801826A, 0x08018278, 0x080182AC
 sub_08018212:
   0x08018212: b0b5      push     {r4, r5, r7, lr}
   0x08018214: 40f6ec1c  movw     ip, #0x9ec
   0x08018218: 40f20001  movw     r1, #0
-  0x0801821c: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801821c: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_hw_state)
   0x08018220: c2f20001  movt     r1, #0x2000 ; =0x20000000 (g_data_20000000)
   0x08018224: 43f2e455  movw     r5, #0x35e4
   0x08018228: 9cf8e802  ldrb.w   r0, [ip, #0x2e8]
@@ -15042,7 +15052,7 @@ sub_0801842a:
   0x0801842a: 70b5      push     {r4, r5, r6, lr}
   0x0801842c: 82b0      sub      sp, #8
   0x0801842e: 40f6ec15  movw     r5, #0x9ec
-  0x08018432: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08018432: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x08018436: b5f89c01  ldrh.w   r0, [r5, #0x19c]
   0x0801843a: 95f89e11  ldrb.w   r1, [r5, #0x19e]
   0x0801843e: adf80400  strh.w   r0, [sp, #4]
@@ -15294,13 +15304,14 @@ sub_0801842a:
   0x080187ca: 70bd      pop      {r4, r5, r6, pc}
 
 ; ===========================================================================
-; Function: sub_080187cc @ 0x080187CC (size=104 bytes, subsystem=control)
+; Function: cadence_sensor_init_state @ 0x080187CC (size=104 bytes, subsystem=control)
+; Note:     Initialize PAS cadence decoder state (min_rpm=6, GPIO quadrature baseline)
 ; Callers:  sub_0801f830
 ; Callees:  sub_080131aa
-sub_080187cc:
+cadence_sensor_init_state:
   0x080187cc: b0b5      push     {r4, r5, r7, lr}
   0x080187ce: 43f21064  movw     r4, #0x3610
-  0x080187d2: c2f20004  movt     r4, #0x2000 ; =0x20003610 (g_bss_20003610)
+  0x080187d2: c2f20004  movt     r4, #0x2000 ; =0x20003610 (g_cadence_ctx)
   0x080187d6: 94f82010  ldrb.w   r1, [r4, #0x20]
   0x080187da: 0620      movs     r0, #6
   0x080187dc: a4f84e00  strh.w   r0, [r4, #0x4e]
@@ -15312,7 +15323,7 @@ sub_080187cc:
   0x080187f0: 84f82300  strb.w   r0, [r4, #0x23]
   0x080187f4: b4f86a00  ldrh.w   r0, [r4, #0x6a]
   0x080187f8: 40f6ec15  movw     r5, #0x9ec
-  0x080187fc: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080187fc: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x08018800: 84f82510  strb.w   r1, [r4, #0x25]
   0x08018804: a4f86c00  strh.w   r0, [r4, #0x6c]
   0x08018808: d5f8b001  ldr.w    r0, [r5, #0x1b0]
@@ -15331,18 +15342,19 @@ sub_080187cc:
   0x08018832: 0000      movs     r0, r0
 
 ; ===========================================================================
-; Function: sub_08018834 @ 0x08018834 (size=342 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Function: cadence_sensor_load_params @ 0x08018834 (size=342 bytes, subsystem=control)
+; Note:     Load PAS magnet count (72 -> 144 edges/rev), Gray-code LUT, filter & stop-delay params into g_cadence_ctx
+; Callers:  hw_load_all_params
 ; Callees:  0x08018888
-sub_08018834:
+cadence_sensor_load_params:
   0x08018834: 10b5      push     {r4, lr}
   0x08018836: 40f6ec1e  movw     lr, #0x9ec
-  0x0801883a: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801883a: c2f2000e  movt     lr, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801883e: 9ef83801  ldrb.w   r0, [lr, #0x138]
   0x08018842: 0228      cmp      r0, #2
   0x08018844: 0bd1      bne      #0x801885e
   0x08018846: 43f21060  movw     r0, #0x3610
-  0x0801884a: c2f20000  movt     r0, #0x2000 ; =0x20003610 (g_bss_20003610)
+  0x0801884a: c2f20000  movt     r0, #0x2000 ; =0x20003610 (g_cadence_ctx)
   0x0801884e: 0021      movs     r1, #0
   0x08018850: 80f87810  strb.w   r1, [r0, #0x78]
   0x08018854: cef8bc12  str.w    r1, [lr, #0x2bc]
@@ -15351,7 +15363,7 @@ sub_08018834:
   0x0801885e: 43f21061  movw     r1, #0x3610
   0x08018862: 9ef87e01  ldrb.w   r0, [lr, #0x17e]
   0x08018866: 9ef97dc1  ldrsb.w  ip, [lr, #0x17d]
-  0x0801886a: c2f20001  movt     r1, #0x2000 ; =0x20003610 (g_bss_20003610)
+  0x0801886a: c2f20001  movt     r1, #0x2000 ; =0x20003610 (g_cadence_ctx)
   0x0801886e: c871      strb     r0, [r1, #7]
   0x08018870: bef87f01  ldrh.w   r0, [lr, #0x17f]
   0x08018874: bcf1030f  cmp.w    ip, #3
@@ -15454,18 +15466,19 @@ sub_08018834:
   0x08018988: 10bd      pop      {r4, pc}
 
 ; ===========================================================================
-; Function: sub_0801898a @ 0x0801898A (size=782 bytes, subsystem=control)
-; Callers:  main_state_machine_tick, sub_0801f294
-; Callees:  sub_080131aa, 0x08018AFE, 0x08018C0C, 0x08018C60, sub_0801a740, sub_0801a74a
-sub_0801898a:
+; Function: cadence_sensor_tick_1ms @ 0x0801898A (size=782 bytes, subsystem=control)
+; Note:     1ms dual-GPIO quadrature PAS decoder: direction, forward_edge_count, cadence RPM, timeout, oscillation lockout
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
+; Callees:  sub_080131aa, 0x08018AFE, 0x08018C0C, 0x08018C60, iir_filter_reset, iir_filter_step
+cadence_sensor_tick_1ms:
   0x0801898a: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x0801898e: 43f21065  movw     r5, #0x3610
-  0x08018992: c2f20005  movt     r5, #0x2000 ; =0x20003610 (g_bss_20003610)
+  0x08018992: c2f20005  movt     r5, #0x2000 ; =0x20003610 (g_cadence_ctx)
   0x08018996: 687e      ldrb     r0, [r5, #0x19]
   0x08018998: 0028      cmp      r0, #0
   0x0801899a: 00f07b81  beq.w    #0x8018c94
   0x0801899e: 40f6ec18  movw     r8, #0x9ec
-  0x080189a2: c2f20008  movt     r8, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080189a2: c2f20008  movt     r8, #0x2000 ; =0x200009EC (g_hw_state)
   0x080189a6: 2a7f      ldrb     r2, [r5, #0x1c]
   0x080189a8: 98f80700  ldrb.w   r0, [r8, #7]
   0x080189ac: 98f80f10  ldrb.w   r1, [r8, #0xf]
@@ -15518,7 +15531,7 @@ sub_0801898a:
   0x08018a34: c5f82e10  str.w    r1, [r5, #0x2e]
   0x08018a38: e967      str      r1, [r5, #0x7c]
   0x08018a3a: 85f82c10  strb.w   r1, [r5, #0x2c]
-  0x08018a3e: 01f07ffe  bl       #0x801a740 ; sub_0801a740
+  0x08018a3e: 01f07ffe  bl       #0x801a740 ; iir_filter_reset
   0x08018a42: e3e0      b        #0x8018c0c
   0x08018a44: 0122      movs     r2, #1
   0x08018a46: 6b8d      ldrh     r3, [r5, #0x2a]
@@ -15587,7 +15600,7 @@ sub_0801898a:
   0x08018aea: 6885      strh     r0, [r5, #0x2a]
   0x08018aec: e884      strh     r0, [r5, #0x26]
   0x08018aee: 05f13400  add.w    r0, r5, #0x34
-  0x08018af2: 01f025fe  bl       #0x801a740 ; sub_0801a740
+  0x08018af2: 01f025fe  bl       #0x801a740 ; iir_filter_reset
   0x08018af6: 95f84630  ldrb.w   r3, [r5, #0x46]
   0x08018afa: 95f87a10  ldrb.w   r1, [r5, #0x7a]
   0x08018afe: 288e      ldrh     r0, [r5, #0x30]
@@ -15619,7 +15632,7 @@ sub_0801898a:
   0x08018b48: a4f84200  strh.w   r0, [r4, #0x42]
   0x08018b4c: 2046      mov      r0, r4
   0x08018b4e: a374      strb     r3, [r4, #0x12]
-  0x08018b50: 01f0fbfd  bl       #0x801a74a ; sub_0801a74a
+  0x08018b50: 01f0fbfd  bl       #0x801a74a ; iir_filter_step
   0x08018b54: 14f8260c  ldrb     r0, [r4, #-0x26]
   0x08018b58: 34f8061c  ldrh     r1, [r4, #-0x6]
   0x08018b5c: 4bf62072  movw     r2, #0xbf20
@@ -15730,10 +15743,10 @@ sub_0801898a:
 
 ; ===========================================================================
 ; Function: sub_08018da4 @ 0x08018DA4 (size=86 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Callers:  hw_sensor_comms_scheduler_1ms
 sub_08018da4:
   0x08018da4: 40f6ec10  movw     r0, #0x9ec
-  0x08018da8: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08018da8: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08018dac: 90f80213  ldrb.w   r1, [r0, #0x302]
   0x08018db0: 0129      cmp      r1, #1
   0x08018db2: 1ad1      bne      #0x8018dea
@@ -15771,12 +15784,12 @@ sub_08018f84:
 ; ===========================================================================
 ; Function: lut_sub_08018f86 @ 0x08018F86 (size=266 bytes, subsystem=control)
 ; Note:     References Flash .rodata lookup tables
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  0x0801906A, 0x0801907A
 lut_sub_08018f86:
   0x08018f86: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x08018f8a: 40f6ec10  movw     r0, #0x9ec
-  0x08018f8e: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08018f8e: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08018f92: 43f29466  movw     r6, #0x3694
   0x08018f96: 1123      movs     r3, #0x11
   0x08018f98: 90f82011  ldrb.w   r1, [r0, #0x120]
@@ -15858,10 +15871,10 @@ lut_sub_08018f86:
 
 ; ===========================================================================
 ; Function: sub_08019090 @ 0x08019090 (size=36 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 sub_08019090:
   0x08019090: 40f6ec10  movw     r0, #0x9ec
-  0x08019094: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08019094: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08019098: 90f85e11  ldrb.w   r1, [r0, #0x15e]
   0x0801909c: 43f2c062  movw     r2, #0x36c0
   0x080190a0: c2f20002  movt     r2, #0x2000 ; =0x200036C0 (g_bss_200036c0)
@@ -15881,7 +15894,7 @@ sub_080190b4:
   0x080190b6: 43f2c065  movw     r5, #0x36c0
   0x080190ba: 40f6ec14  movw     r4, #0x9ec
   0x080190be: c2f20005  movt     r5, #0x2000 ; =0x200036C0 (g_bss_200036c0)
-  0x080190c2: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080190c2: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x080190c6: 2878      ldrb     r0, [r5]
   0x080190c8: b4f81813  ldrh.w   r1, [r4, #0x318]
   0x080190cc: 0328      cmp      r0, #3
@@ -15985,12 +15998,12 @@ sub_0801919c:
 
 ; ===========================================================================
 ; Function: sub_080191ac @ 0x080191AC (size=284 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  0x0801926C
 sub_080191ac:
   0x080191ac: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x080191b0: 40f6ec10  movw     r0, #0x9ec
-  0x080191b4: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080191b4: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x080191b8: 90f83811  ldrb.w   r1, [r0, #0x138]
   0x080191bc: 0239      subs     r1, #2
   0x080191be: 0229      cmp      r1, #2
@@ -16083,14 +16096,15 @@ sub_080191ac:
   0x080192c6: 0000      movs     r0, r0
 
 ; ===========================================================================
-; Function: sub_080192c8 @ 0x080192C8 (size=532 bytes, subsystem=control)
-; Callers:  sub_0801f294
+; Function: throttle_proc_tick_10ms @ 0x080192C8 (size=532 bytes, subsystem=control)
+; Note:     10ms throttle voltage state machine and output ramp
+; Callers:  hw_sensor_comms_scheduler_1ms
 ; Callees:  0x0801932A, 0x080193AC, 0x080193B6, 0x080193CE, 0x080193D8, 0x080193E6, 0x08019432
-sub_080192c8:
+throttle_proc_tick_10ms:
   0x080192c8: 70b5      push     {r4, r5, r6, lr}
   0x080192ca: 40f6ec10  movw     r0, #0x9ec
   0x080192ce: 43f2d463  movw     r3, #0x36d4
-  0x080192d2: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080192d2: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x080192d6: c2f20003  movt     r3, #0x2000 ; =0x200036D4 (g_bss_200036d4)
   0x080192da: 0479      ldrb     r4, [r0, #4]
   0x080192dc: 4279      ldrb     r2, [r0, #5]
@@ -16294,16 +16308,16 @@ sub_080192c8:
 
 ; ===========================================================================
 ; Function: sub_0801979e @ 0x0801979E (size=82 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  hal_sub_08019590, 0x080197DE
 sub_0801979e:
   0x0801979e: b0b5      push     {r4, r5, r7, lr}
   0x080197a0: 40f6ec14  movw     r4, #0x9ec
-  0x080197a4: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x080197a4: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x080197a8: 94f87601  ldrb.w   r0, [r4, #0x176]
   0x080197ac: 43f22475  movw     r5, #0x3724
   0x080197b0: b4f87811  ldrh.w   r1, [r4, #0x178]
-  0x080197b4: c2f20005  movt     r5, #0x2000 ; =0x20003724 (g_bss_20003724)
+  0x080197b4: c2f20005  movt     r5, #0x2000 ; =0x20003724 (g_torque_hw_ctx)
   0x080197b8: 0128      cmp      r0, #1
   0x080197ba: 2871      strb     r0, [r5, #4]
   0x080197bc: e980      strh     r1, [r5, #6]
@@ -16333,7 +16347,7 @@ sub_0801979e:
 sub_08019da0:
   0x08019da0: b0b5      push     {r4, r5, r7, lr}
   0x08019da2: 40f6ec11  movw     r1, #0x9ec
-  0x08019da6: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08019da6: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x08019daa: 43f29074  movw     r4, #0x3790
   0x08019dae: d1f8c001  ldr.w    r0, [r1, #0x1c0]
   0x08019db2: b1f8c411  ldrh.w   r1, [r1, #0x1c4]
@@ -16356,12 +16370,12 @@ sub_08019da0:
 
 ; ===========================================================================
 ; Function: sub_08019df0 @ 0x08019DF0 (size=548 bytes, subsystem=control)
-; Callers:  sub_0801f3a2
+; Callers:  hw_load_all_params
 ; Callees:  sub_080131aa, sub_08016d56, sub_08016d82
 sub_08019df0:
   0x08019df0: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x08019df4: 40f6ec14  movw     r4, #0x9ec
-  0x08019df8: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08019df8: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x08019dfc: b4f8ca32  ldrh.w   r3, [r4, #0x2ca]
   0x08019e00: 43f29075  movw     r5, #0x3790
   0x08019e04: fa26      movs     r6, #0xfa
@@ -16525,8 +16539,8 @@ sub_08019df0:
 
 ; ===========================================================================
 ; Function: sub_0801a014 @ 0x0801A014 (size=1216 bytes, subsystem=control)
-; Callers:  main_state_machine_tick, sub_0801f294
-; Callees:  sub_080131aa, sub_08016708, sub_080167d6, 0x0801A1FE, 0x0801A210, 0x0801A292, 0x0801A2F0, 0x0801A2FE, 0x0801A3AA, sub_0801a74a
+; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
+; Callees:  sub_080131aa, sub_08016708, sub_080167d6, 0x0801A1FE, 0x0801A210, 0x0801A292, 0x0801A2F0, 0x0801A2FE, 0x0801A3AA, iir_filter_step
 sub_0801a014:
   0x0801a014: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x0801a018: 43f29075  movw     r5, #0x3790
@@ -16534,7 +16548,7 @@ sub_0801a014:
   0x0801a020: e87b      ldrb     r0, [r5, #0xf]
   0x0801a022: 40f6ec18  movw     r8, #0x9ec
   0x0801a026: 0128      cmp      r0, #1
-  0x0801a028: c2f20008  movt     r8, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801a028: c2f20008  movt     r8, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801a02c: 0cd1      bne      #0x801a048
   0x0801a02e: d8f8c001  ldr.w    r0, [r8, #0x1c0]
   0x0801a032: b8f8c411  ldrh.w   r1, [r8, #0x1c4]
@@ -16808,7 +16822,7 @@ sub_0801a014:
   0x0801a340: 24f8080c  strh     r0, [r4, #-0x8]
   0x0801a344: 2046      mov      r0, r4
   0x0801a346: 24f8041c  strh     r1, [r4, #-0x4]
-  0x0801a34a: 00f0fef9  bl       #0x801a74a ; sub_0801a74a
+  0x0801a34a: 00f0fef9  bl       #0x801a74a ; iir_filter_step
   0x0801a34e: b4f90c00  ldrsh.w  r0, [r4, #0xc]
   0x0801a352: 34f80a3c  ldrh     r3, [r4, #-0xa]
   0x0801a356: 00ebe031  add.w    r1, r0, r0, asr #15
@@ -17151,9 +17165,10 @@ sub_0801a71c:
   0x0801a73e: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0801a740 @ 0x0801A740 (size=10 bytes, subsystem=control)
-; Callers:  sub_0800eb62, sub_0801898a
-sub_0801a740:
+; Function: iir_filter_reset @ 0x0801A740 (size=10 bytes, subsystem=control)
+; Note:     Zero fixed-point 1st-order IIR filter state
+; Callers:  torque_proc_tick_10ms, cadence_sensor_tick_1ms
+iir_filter_reset:
   0x0801a740: 0021      movs     r1, #0
   0x0801a742: 0180      strh     r1, [r0]
   0x0801a744: 8160      str      r1, [r0, #8]
@@ -17161,9 +17176,10 @@ sub_0801a740:
   0x0801a748: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0801a74a @ 0x0801A74A (size=46 bytes, subsystem=control)
-; Callers:  sub_0800aed8, sub_0800eb62, foc_sub_08013af0, sub_080142da, sub_08014554, foc_isr_task_08016688, sub_0801675c, sub_0801898a, sub_0801a014
-sub_0801a74a:
+; Function: iir_filter_step @ 0x0801A74A (size=46 bytes, subsystem=control)
+; Note:     Fixed-point 1st-order IIR filter step: acc += ((in - out) * alpha) >> shift; out = acc >> (14 - shift)
+; Callers:  sub_0800aed8, torque_proc_tick_10ms, foc_sub_08013af0, sub_080142da, sub_08014554, foc_isr_task_08016688, sub_0801675c, cadence_sensor_tick_1ms, sub_0801a014
+iir_filter_step:
   0x0801a74a: 80b5      push     {r7, lr}
   0x0801a74c: b0f90ce0  ldrsh.w  lr, [r0, #0xc]
   0x0801a750: b0f90030  ldrsh.w  r3, [r0]
@@ -17454,7 +17470,7 @@ main_state_machine_tick:
   0x0801abe6: 0ed8      bhi      #0x801ac06
   0x0801abe8: fcf770f9  bl       #0x8016ecc ; sub_08016ecc
   0x0801abec: 40f6ec10  movw     r0, #0x9ec
-  0x0801abf0: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801abf0: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801abf4: 90f8e612  ldrb.w   r1, [r0, #0x2e6]
   0x0801abf8: 0129      cmp      r1, #1
   0x0801abfa: 03d1      bne      #0x801ac04
@@ -17497,10 +17513,10 @@ main_state_machine_tick:
   0x0801ac4c: fbf7c3fd  bl       #0x80167d6 ; sub_080167d6
   0x0801ac50: f9f743fb  bl       #0x80142da ; sub_080142da
   0x0801ac54: fff7def9  bl       #0x801a014 ; sub_0801a014
-  0x0801ac58: fdf797fe  bl       #0x801898a ; sub_0801898a
-  0x0801ac5c: fef7c8fd  bl       #0x80197f0 ; hal_sub_080197f0
+  0x0801ac58: fdf797fe  bl       #0x801898a ; cadence_sensor_tick_1ms
+  0x0801ac5c: fef7c8fd  bl       #0x80197f0 ; torque_sensor_hw_read
   0x0801ac60: 40f6ec15  movw     r5, #0x9ec
-  0x0801ac64: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801ac64: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801ac68: 95f87722  ldrb.w   r2, [r5, #0x277]
   0x0801ac6c: d5f87002  ldr.w    r0, [r5, #0x270]
   0x0801ac70: b5f87412  ldrh.w   r1, [r5, #0x274]
@@ -17525,12 +17541,12 @@ main_state_machine_tick:
   0x0801acb2: 02f02ef8  bl       #0x801cd12 ; sub_0801cd12
   0x0801acb6: 07f0dafc  bl       #0x802266e ; hal_sub_0802266e
   0x0801acba: 07f0fcfb  bl       #0x80224b6 ; sub_080224b6
-  0x0801acbe: 07f032fe  bl       #0x8022926 ; sub_08022926
+  0x0801acbe: 07f032fe  bl       #0x8022926 ; hw_to_ctrl_sync_1ms
   0x0801acc2: 07f0c0fd  bl       #0x8022846 ; sub_08022846
-  0x0801acc6: 01f025fb  bl       #0x801c314 ; sub_0801c314
-  0x0801acca: 07f0e8fa  bl       #0x802229e ; sub_0802229e
+  0x0801acc6: 01f025fb  bl       #0x801c314 ; ride_control_scheduler_1ms
+  0x0801acca: 07f0e8fa  bl       #0x802229e ; ctrl_to_foc_sync_1ms
   0x0801acce: 43f66830  movw     r0, #0x3b68
-  0x0801acd2: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801acd2: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801acd6: 90f86700  ldrb.w   r0, [r0, #0x67]
   0x0801acda: 08b9      cbnz     r0, #0x801ace0
   0x0801acdc: 04f024f9  bl       #0x801ef28 ; sub_0801ef28
@@ -17579,17 +17595,17 @@ main_state_machine_tick:
   0x0801ad6a: 0420      movs     r0, #4
   0x0801ad6c: 62b6      cpsie    i
   0x0801ad6e: 2ee1      b        #0x801afce
-  0x0801ad70: 01f04afb  bl       #0x801c408 ; sub_0801c408
+  0x0801ad70: 01f04afb  bl       #0x801c408 ; ctrl_load_all_params
   0x0801ad74: 03f003fd  bl       #0x801e77e ; sub_0801e77e
-  0x0801ad78: 04f013fb  bl       #0x801f3a2 ; sub_0801f3a2
+  0x0801ad78: 04f013fb  bl       #0x801f3a2 ; hw_load_all_params
   0x0801ad7c: 40f6ec10  movw     r0, #0x9ec
-  0x0801ad80: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801ad80: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801ad84: b0f82a03  ldrh.w   r0, [r0, #0x32a]
   0x0801ad88: 43f66831  movw     r1, #0x3b68
-  0x0801ad8c: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801ad8c: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801ad90: a1f89a00  strh.w   r0, [r1, #0x9a]
   0x0801ad94: 44f23400  movw     r0, #0x4034
-  0x0801ad98: c2f20000  movt     r0, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x0801ad98: c2f20000  movt     r0, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x0801ad9c: 43f60272  movw     r2, #0x3f02
   0x0801ada0: b0f84600  ldrh.w   r0, [r0, #0x46]
   0x0801ada4: c2f20002  movt     r2, #0x2000 ; =0x20003F02 (g_bss_20003f02)
@@ -17601,13 +17617,13 @@ main_state_machine_tick:
   0x0801adb8: fcf7eafd  bl       #0x8017990 ; hal_sub_08017990
   0x0801adbc: fbf7a0ff  bl       #0x8016d00 ; sub_08016d00
   0x0801adc0: 40f6ec10  movw     r0, #0x9ec
-  0x0801adc4: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801adc4: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801adc8: 90f8f112  ldrb.w   r1, [r0, #0x2f1]
   0x0801adcc: 2829      cmp      r1, #0x28
   0x0801adce: c0f0ff80  blo.w    #0x801afd0
   0x0801add2: 90f8f002  ldrb.w   r0, [r0, #0x2f0]
   0x0801add6: 43f66831  movw     r1, #0x3b68
-  0x0801adda: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801adda: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801adde: 4870      strb     r0, [r1, #1]
   0x0801ade0: a8bb      cbnz     r0, #0x801ae4e
   0x0801ade2: 0c20      movs     r0, #0xc
@@ -17615,14 +17631,14 @@ main_state_machine_tick:
   0x0801ade6: fbf795f8  bl       #0x8015f14 ; hal_sub_08015f14
   0x0801adea: fbf789ff  bl       #0x8016d00 ; sub_08016d00
   0x0801adee: 40f6ec11  movw     r1, #0x9ec
-  0x0801adf2: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801adf2: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801adf6: 91f8f302  ldrb.w   r0, [r1, #0x2f3]
   0x0801adfa: 1428      cmp      r0, #0x14
   0x0801adfc: c0f0e880  blo.w    #0x801afd0
   0x0801ae00: 43f66833  movw     r3, #0x3b68
   0x0801ae04: 91f8f422  ldrb.w   r2, [r1, #0x2f4]
   0x0801ae08: 91f8f512  ldrb.w   r1, [r1, #0x2f5]
-  0x0801ae0c: c2f20003  movt     r3, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801ae0c: c2f20003  movt     r3, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801ae10: 1428      cmp      r0, #0x14
   0x0801ae12: 9a70      strb     r2, [r3, #2]
   0x0801ae14: d970      strb     r1, [r3, #3]
@@ -17634,7 +17650,7 @@ main_state_machine_tick:
   0x0801ae24: c2f20000  movt     r0, #0x2000 ; =0x20000000 (g_data_20000000)
   0x0801ae28: b0f8d810  ldrh.w   r1, [r0, #0xd8]
   0x0801ae2c: 44f28402  movw     r2, #0x4084
-  0x0801ae30: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801ae30: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_param_store)
   0x0801ae34: 44f6d433  movw     r3, #0x4bd4
   0x0801ae38: d152      strh     r1, [r2, r3]
   0x0801ae3a: d0f8da10  ldr.w    r1, [r0, #0xda]
@@ -17651,7 +17667,7 @@ main_state_machine_tick:
   0x0801ae5a: fbf7d7fb  bl       #0x801660c ; sub_0801660c
   0x0801ae5e: fef729f9  bl       #0x80190b4 ; sub_080190b4
   0x0801ae62: 40f6ec10  movw     r0, #0x9ec
-  0x0801ae66: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801ae66: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801ae6a: 90f8fc02  ldrb.w   r0, [r0, #0x2fc]
   0x0801ae6e: 0a28      cmp      r0, #0xa
   0x0801ae70: 24bf      itt      hs
@@ -17662,7 +17678,7 @@ main_state_machine_tick:
   0x0801ae7c: fbf740ff  bl       #0x8016d00 ; sub_08016d00
   0x0801ae80: fcf762f8  bl       #0x8016f48 ; hal_sub_08016f48
   0x0801ae84: 40f6ec10  movw     r0, #0x9ec
-  0x0801ae88: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801ae88: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801ae8c: 90f8ec02  ldrb.w   r0, [r0, #0x2ec]
   0x0801ae90: 0528      cmp      r0, #5
   0x0801ae92: 00f09b80  beq.w    #0x801afcc
@@ -17671,7 +17687,7 @@ main_state_machine_tick:
   0x0801ae9c: 1020      movs     r0, #0x10
   0x0801ae9e: 96e0      b        #0x801afce
   0x0801aea0: 40f6ec12  movw     r2, #0x9ec
-  0x0801aea4: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801aea4: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801aea8: d2f85002  ldr.w    r0, [r2, #0x250]
   0x0801aeac: b2f85412  ldrh.w   r1, [r2, #0x254]
   0x0801aeb0: 92f85722  ldrb.w   r2, [r2, #0x257]
@@ -17683,31 +17699,31 @@ main_state_machine_tick:
   0x0801aec4: 07f0b3fd  bl       #0x8022a2e ; sub_08022a2e
   0x0801aec8: 01f023ff  bl       #0x801cd12 ; sub_0801cd12
   0x0801aecc: 07f0cffb  bl       #0x802266e ; hal_sub_0802266e
-  0x0801aed0: 04f0e0f9  bl       #0x801f294 ; sub_0801f294
+  0x0801aed0: 04f0e0f9  bl       #0x801f294 ; hw_sensor_comms_scheduler_1ms
   0x0801aed4: 07f0effa  bl       #0x80224b6 ; sub_080224b6
   0x0801aed8: 07f09afc  bl       #0x8022810 ; sub_08022810
-  0x0801aedc: 07f023fd  bl       #0x8022926 ; sub_08022926
+  0x0801aedc: 07f023fd  bl       #0x8022926 ; hw_to_ctrl_sync_1ms
   0x0801aee0: 07f0b1fc  bl       #0x8022846 ; sub_08022846
-  0x0801aee4: 01f016fa  bl       #0x801c314 ; sub_0801c314
-  0x0801aee8: 07f0d9f9  bl       #0x802229e ; sub_0802229e
+  0x0801aee4: 01f016fa  bl       #0x801c314 ; ride_control_scheduler_1ms
+  0x0801aee8: 07f0d9f9  bl       #0x802229e ; ctrl_to_foc_sync_1ms
   0x0801aeec: 07f019fa  bl       #0x8022322 ; adc_sub_08022322
   0x0801aef0: 07f0a6f9  bl       #0x8022240 ; sub_08022240
   0x0801aef4: 03f0befb  bl       #0x801e674 ; sub_0801e674
   0x0801aef8: 40f6ec15  movw     r5, #0x9ec
-  0x0801aefc: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801aefc: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801af00: 95f85303  ldrb.w   r0, [r5, #0x353]
   0x0801af04: aa28      cmp      r0, #0xaa
   0x0801af06: 13d1      bne      #0x801af30
   0x0801af08: 43f66830  movw     r0, #0x3b68
-  0x0801af0c: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801af0c: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801af10: 0178      ldrb     r1, [r0]
   0x0801af12: 69b9      cbnz     r1, #0x801af30
   0x0801af14: b0f84a00  ldrh.w   r0, [r0, #0x4a]
   0x0801af18: 50b9      cbnz     r0, #0x801af30
-  0x0801af1a: 01f075fa  bl       #0x801c408 ; sub_0801c408
+  0x0801af1a: 01f075fa  bl       #0x801c408 ; ctrl_load_all_params
   0x0801af1e: 03f02efc  bl       #0x801e77e ; sub_0801e77e
   0x0801af22: 04f0c8fc  bl       #0x801f8b6 ; sub_0801f8b6
-  0x0801af26: 04f03cfa  bl       #0x801f3a2 ; sub_0801f3a2
+  0x0801af26: 04f03cfa  bl       #0x801f3a2 ; hw_load_all_params
   0x0801af2a: 0020      movs     r0, #0
   0x0801af2c: 85f85303  strb.w   r0, [r5, #0x353]
   0x0801af30: 95f8ec02  ldrb.w   r0, [r5, #0x2ec]
@@ -17717,7 +17733,7 @@ main_state_machine_tick:
   0x0801af3a: 2072      strbeq   r0, [r4, #8]
   0x0801af3c: 48e0      b        #0x801afd0
   0x0801af3e: 40f6ec15  movw     r5, #0x9ec
-  0x0801af42: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801af42: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801af46: 95f85722  ldrb.w   r2, [r5, #0x257]
   0x0801af4a: d5f85002  ldr.w    r0, [r5, #0x250]
   0x0801af4e: b5f85412  ldrh.w   r1, [r5, #0x254]
@@ -17752,7 +17768,7 @@ main_state_machine_tick:
   0x0801afb2: faf76ff9  bl       #0x8015294 ; flash_crc_sub_08015294
   0x0801afb6: fbf7a3fe  bl       #0x8016d00 ; sub_08016d00
   0x0801afba: 40f6ec10  movw     r0, #0x9ec
-  0x0801afbe: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801afbe: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801afc2: d0f8d403  ldr.w    r0, [r0, #0x3d4]
   0x0801afc6: 0078      ldrb     r0, [r0]
   0x0801afc8: ff28      cmp      r0, #0xff
@@ -17774,7 +17790,7 @@ main_state_machine_tick:
   0x0801afea: 2271      strb     r2, [r4, #4]
   0x0801afec: 16d3      blo      #0x801b01c
   0x0801afee: 44f28401  movw     r1, #0x4084
-  0x0801aff2: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801aff2: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x0801aff6: 0a69      ldr      r2, [r1, #0x10]
   0x0801aff8: 2071      strb     r0, [r4, #4]
   0x0801affa: 0132      adds     r2, #1
@@ -17803,7 +17819,7 @@ main_state_machine_tick:
   0x0801b030: 88bf      it       hi
   0x0801b032: b0bd      pophi    {r4, r5, r7, pc}
   0x0801b034: 44f28400  movw     r0, #0x4084
-  0x0801b038: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801b038: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0801b03c: 0169      ldr      r1, [r0, #0x10]
   0x0801b03e: 0131      adds     r1, #1
   0x0801b040: 0161      str      r1, [r0, #0x10]
@@ -18279,14 +18295,14 @@ sub_0801b9dc:
 
 ; ===========================================================================
 ; Function: sub_0801b9e0 @ 0x0801B9E0 (size=4 bytes, subsystem=control)
-; Callers:  hal_sub_080182c4, hal_sub_080197f0
+; Callers:  hal_sub_080182c4, torque_sensor_hw_read
 sub_0801b9e0:
   0x0801b9e0: 808e      ldrh     r0, [r0, #0x34]
   0x0801b9e2: 7047      bx       lr
 
 ; ===========================================================================
 ; Function: sub_0801b9e4 @ 0x0801B9E4 (size=4 bytes, subsystem=control)
-; Callers:  hal_sub_080182c4, hal_sub_080197f0
+; Callers:  hal_sub_080182c4, torque_sensor_hw_read
 sub_0801b9e4:
   0x0801b9e4: 008f      ldrh     r0, [r0, #0x38]
   0x0801b9e6: 7047      bx       lr
@@ -18947,20 +18963,21 @@ sub_0801c1c0:
   0x0801c312: 10bd      pop      {r4, pc}
 
 ; ===========================================================================
-; Function: sub_0801c314 @ 0x0801C314 (size=244 bytes, subsystem=control)
+; Function: ride_control_scheduler_1ms @ 0x0801C314 (size=244 bytes, subsystem=control)
+; Note:     1ms/10ms/100ms/1000ms cooperative scheduler for ride assist, torque, PAS, and motor arbiter
 ; Callers:  main_state_machine_tick
-; Callees:  sub_0800aed8, sub_0800afd8, sub_0800b230, sub_0800b716, sub_0800be00, sub_0800c4a2, sub_0800c5d2, sub_0800c6cc, sub_0800c780, sub_0800c8a6, sub_0800c9c2, sub_0800ca84 ...
-sub_0801c314:
+; Callees:  sub_0800aed8, battery_soc_tick_100ms, sub_0800b230, sub_0800b716, motor_arbiter_tick_1ms, rider_power_energy_tick_10ms, sub_0800c5d2, sub_0800c6cc, sub_0800c780, sub_0800c8a6, sub_0800c9c2, sub_0800ca84 ...
+ride_control_scheduler_1ms:
   0x0801c314: 10b5      push     {r4, lr}
   0x0801c316: f1f759fd  bl       #0x800ddcc ; sub_0800ddcc
   0x0801c31a: f0f7d7f9  bl       #0x800c6cc ; sub_0800c6cc
   0x0801c31e: f0f750fb  bl       #0x800c9c2 ; sub_0800c9c2
   0x0801c322: f0f7affb  bl       #0x800ca84 ; sub_0800ca84
   0x0801c326: eef7d7fd  bl       #0x800aed8 ; sub_0800aed8
-  0x0801c32a: eff769fd  bl       #0x800be00 ; sub_0800be00
+  0x0801c32a: eff769fd  bl       #0x800be00 ; motor_arbiter_tick_1ms
   0x0801c32e: f1f77ff8  bl       #0x800d430 ; sub_0800d430
   0x0801c332: eff7f0f9  bl       #0x800b716 ; sub_0800b716
-  0x0801c336: f1f711fe  bl       #0x800df5c ; sub_0800df5c
+  0x0801c336: f1f711fe  bl       #0x800df5c ; freewheel_guard_tick_1ms
   0x0801c33a: 43f66434  movw     r4, #0x3b64
   0x0801c33e: c2f20004  movt     r4, #0x2000 ; =0x20003B64 (g_bss_20003b64)
   0x0801c342: 2088      ldrh     r0, [r4]
@@ -18976,9 +18993,9 @@ sub_0801c314:
   0x0801c362: 1503      .hword   0x1503 ; switch_tbl
   0x0801c364: 0d0a      .hword   0x0D0A ; switch_tbl
   0x0801c366: 1310      .hword   0x1310 ; switch_tbl
-  0x0801c368: f2f7fbfb  bl       #0x800eb62 ; sub_0800eb62
-  0x0801c36c: f1f74efa  bl       #0x800d80c ; sub_0800d80c
-  0x0801c370: f0f797f8  bl       #0x800c4a2 ; sub_0800c4a2
+  0x0801c368: f2f7fbfb  bl       #0x800eb62 ; torque_proc_tick_10ms
+  0x0801c36c: f1f74efa  bl       #0x800d80c ; pas_assist_tick_10ms
+  0x0801c370: f0f797f8  bl       #0x800c4a2 ; rider_power_energy_tick_10ms
   0x0801c374: 0ae0      b        #0x801c38c
   0x0801c376: f2f735fd  bl       #0x800ede4 ; sub_0800ede4
   0x0801c37a: 07e0      b        #0x801c38c
@@ -19002,7 +19019,7 @@ sub_0801c314:
   0x0801c3ac: 10d0      beq      #0x801c3d0
   0x0801c3ae: 2728      cmp      r0, #0x27
   0x0801c3b0: 16d1      bne      #0x801c3e0
-  0x0801c3b2: eef711fe  bl       #0x800afd8 ; sub_0800afd8
+  0x0801c3b2: eef711fe  bl       #0x800afd8 ; battery_soc_tick_100ms
   0x0801c3b6: 13e0      b        #0x801c3e0
   0x0801c3b8: 3128      cmp      r0, #0x31
   0x0801c3ba: 0cd0      beq      #0x801c3d6
@@ -19035,19 +19052,20 @@ sub_0801c314:
   0x0801c404: f0f74fba  b.w      #0x800c8a6 ; sub_0800c8a6
 
 ; ===========================================================================
-; Function: sub_0801c408 @ 0x0801C408 (size=1950 bytes, subsystem=control)
+; Function: ctrl_load_all_params @ 0x0801C408 (size=1950 bytes, subsystem=control)
+; Note:     Copy active profile params from g_param_store (0x20004084) into g_ctrl_ctx (0x20003B68) and invoke subsystem loaders
 ; Callers:  main_state_machine_tick
-; Callees:  0x0800AE8C, lut_sub_0800af4c, sub_0800b218, sub_0800bd42, sub_0800c538, sub_0800c752, sub_0800c832, sub_0800ca3c, sub_0800cace, sub_0800cff8, lut_sub_0800d640, sub_0800dd7a ...
-sub_0801c408:
+; Callees:  0x0800AE8C, lut_sub_0800af4c, sub_0800b218, motor_arbiter_load_params, sub_0800c538, sub_0800c752, sub_0800c832, sub_0800ca3c, sub_0800cace, sub_0800cff8, pas_assist_load_params, sub_0800dd7a ...
+ctrl_load_all_params:
   0x0801c408: 2de9f047  push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
   0x0801c40c: 44f28404  movw     r4, #0x4084
-  0x0801c410: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801c410: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_param_store)
   0x0801c414: 94f8c501  ldrb.w   r0, [r4, #0x1c5]
   0x0801c418: 4ff0640a  mov.w    sl, #0x64
   0x0801c41c: 43f66836  movw     r6, #0x3b68
   0x0801c420: b4f8cc11  ldrh.w   r1, [r4, #0x1cc]
   0x0801c424: 00fb0af0  mul      r0, r0, sl
-  0x0801c428: c2f20006  movt     r6, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801c428: c2f20006  movt     r6, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801c42c: a6f8b601  strh.w   r0, [r6, #0x1b6]
   0x0801c430: a6f8f010  strh.w   r1, [r6, #0xf0]
   0x0801c434: b4f8cf01  ldrh.w   r0, [r4, #0x1cf]
@@ -19139,7 +19157,7 @@ sub_0801c408:
   0x0801c580: 2218      addeq    r2, r4, r0
   0x0801c582: 1088      ldrh     r0, [r2]
   0x0801c584: a6f82001  strh.w   r0, [r6, #0x120]
-  0x0801c588: eff7dbfb  bl       #0x800bd42 ; sub_0800bd42
+  0x0801c588: eff7dbfb  bl       #0x800bd42 ; motor_arbiter_load_params
   0x0801c58c: 94f86701  ldrb.w   r0, [r4, #0x167]
   0x0801c590: 94f80012  ldrb.w   r1, [r4, #0x200]
   0x0801c594: 94f86921  ldrb.w   r2, [r4, #0x169]
@@ -19263,7 +19281,7 @@ sub_0801c408:
   0x0801c760: b4f89712  ldrh.w   r1, [r4, #0x297]
   0x0801c764: a6f89001  strh.w   r0, [r6, #0x190]
   0x0801c768: a6f89211  strh.w   r1, [r6, #0x192]
-  0x0801c76c: f1f7cdfb  bl       #0x800df0a ; sub_0800df0a
+  0x0801c76c: f1f7cdfb  bl       #0x800df0a ; freewheel_guard_load_params
   0x0801c770: 94f8d201  ldrb.w   r0, [r4, #0x1d2]
   0x0801c774: 86f89401  strb.w   r0, [r6, #0x194]
   0x0801c778: 20b1      cbz      r0, #0x801c784
@@ -19301,7 +19319,7 @@ sub_0801c408:
   0x0801c7ec: b4f8bb12  ldrh.w   r1, [r4, #0x2bb]
   0x0801c7f0: a6f8a201  strh.w   r0, [r6, #0x1a2]
   0x0801c7f4: a6f8a411  strh.w   r1, [r6, #0x1a4]
-  0x0801c7f8: f2f74cf9  bl       #0x800ea94 ; sub_0800ea94
+  0x0801c7f8: f2f74cf9  bl       #0x800ea94 ; torque_proc_load_params
   0x0801c7fc: 94f83e12  ldrb.w   r1, [r4, #0x23e]
   0x0801c800: 94f8da01  ldrb.w   r0, [r4, #0x1da]
   0x0801c804: 01eb8101  add.w    r1, r1, r1, lsl #2
@@ -19502,7 +19520,7 @@ sub_0801c408:
   0x0801cafe: a6f83432  strh.w   r3, [r6, #0x234]
   0x0801cb02: a6f88a02  strh.w   r0, [r6, #0x28a]
   0x0801cb06: a6f88812  strh.w   r1, [r6, #0x288]
-  0x0801cb0a: f0f799fd  bl       #0x800d640 ; lut_sub_0800d640
+  0x0801cb0a: f0f799fd  bl       #0x800d640 ; pas_assist_load_params
   0x0801cb0e: 94f86c01  ldrb.w   r0, [r4, #0x16c]
   0x0801cb12: 94f86d11  ldrb.w   r1, [r4, #0x16d]
   0x0801cb16: 86f83401  strb.w   r0, [r6, #0x134]
@@ -19565,11 +19583,11 @@ sub_0801cba6:
 
 ; ===========================================================================
 ; Function: sub_0801cbdc @ 0x0801CBDC (size=120 bytes, subsystem=control)
-; Callers:  sub_0801c314
+; Callers:  ride_control_scheduler_1ms
 ; Callees:  0x0801CC18, 0x0801CC52
 sub_0801cbdc:
   0x0801cbdc: 43f66830  movw     r0, #0x3b68
-  0x0801cbe0: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801cbe0: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801cbe4: b0f82413  ldrh.w   r1, [r0, #0x324]
   0x0801cbe8: 0131      adds     r1, #1
   0x0801cbea: 8ab2      uxth     r2, r1
@@ -19787,7 +19805,7 @@ sub_0801e4a0:
   0x0801e4c4: 0928      cmp      r0, #9
   0x0801e4c6: 11d1      bne      #0x801e4ec
   0x0801e4c8: 44f28400  movw     r0, #0x4084
-  0x0801e4cc: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801e4cc: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0801e4d0: 90f8db00  ldrb.w   r0, [r0, #0xdb]
   0x0801e4d4: 44f22401  movw     r1, #0x4024
   0x0801e4d8: 00f07f00  and      r0, r0, #0x7f
@@ -19853,13 +19871,13 @@ sub_0801e54e:
   0x0801e55a: 41f2f41c  movw     ip, #0x11f4
   0x0801e55e: 00f1080e  add.w    lr, r0, #8
   0x0801e562: 42f68820  movw     r0, #0x2a88
-  0x0801e566: c2f2000c  movt     ip, #0x2000 ; =0x200011F4 (g_bss_200011f4)
+  0x0801e566: c2f2000c  movt     ip, #0x2000 ; =0x200011F4 (g_motor_arbiter_ctx)
   0x0801e56a: c2f20000  movt     r0, #0x2000 ; =0x20002A88 (g_bss_20002a88)
   0x0801e56e: 0cf15003  add.w    r3, ip, #0x50
   0x0801e572: 43f21062  movw     r2, #0x3610
   0x0801e576: 41f2f864  movw     r4, #0x16f8
-  0x0801e57a: c2f20002  movt     r2, #0x2000 ; =0x20003610 (g_bss_20003610)
-  0x0801e57e: c2f20004  movt     r4, #0x2000 ; =0x200016F8 (g_bss_200016f8)
+  0x0801e57a: c2f20002  movt     r2, #0x2000 ; =0x20003610 (g_cadence_ctx)
+  0x0801e57e: c2f20004  movt     r4, #0x2000 ; =0x200016F8 (g_torque_ctx)
   0x0801e582: 41f26456  movw     r6, #0x1564
   0x0801e586: c0e900e3  strd     lr, r3, [r0]
   0x0801e58a: 41f2704e  movw     lr, #0x1470
@@ -19869,7 +19887,7 @@ sub_0801e54e:
   0x0801e59a: 4034      adds     r4, #0x40
   0x0801e59c: 0cf10807  add.w    r7, ip, #8
   0x0801e5a0: 00f10803  add.w    r3, r0, #8
-  0x0801e5a4: c2f2000e  movt     lr, #0x2000 ; =0x20001470 (g_bss_20001470)
+  0x0801e5a4: c2f2000e  movt     lr, #0x2000 ; =0x20001470 (g_pas_assist_ctx)
   0x0801e5a8: 2e32      adds     r2, #0x2e
   0x0801e5aa: 5a36      adds     r6, #0x5a
   0x0801e5ac: 66c3      stm      r3!, {r1, r2, r5, r6}
@@ -19883,7 +19901,7 @@ sub_0801e54e:
   0x0801e5ca: 0ef1aa07  add.w    r7, lr, #0xaa
   0x0801e5ce: 0ef1c406  add.w    r6, lr, #0xc4
   0x0801e5d2: c2f2000c  movt     ip, #0x2000 ; =0x200015CC (g_bss_200015cc)
-  0x0801e5d6: c2f20008  movt     r8, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0801e5d6: c2f20008  movt     r8, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0801e5da: c0e90893  strd     sb, r3, [r0, #0x20]
   0x0801e5de: 41f26819  movw     sb, #0x1168
   0x0801e5e2: 0cf19a01  add.w    r1, ip, #0x9a
@@ -19895,7 +19913,7 @@ sub_0801e54e:
   0x0801e5fa: c0e90e12  strd     r1, r2, [r0, #0x38]
   0x0801e5fe: 09f10202  add.w    r2, sb, #2
   0x0801e602: 41f28024  movw     r4, #0x1280
-  0x0801e606: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801e606: c2f20005  movt     r5, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801e60a: 08f29e23  addw     r3, r8, #0x29e
   0x0801e60e: c2f20004  movt     r4, #0x2000 ; =0x20001280 (g_bss_20001280)
   0x0801e612: 05f20636  addw     r6, r5, #0x306
@@ -19933,7 +19951,7 @@ sub_0801e54e:
 sub_0801e674:
   0x0801e674: 70b5      push     {r4, r5, r6, lr}
   0x0801e676: 44f23405  movw     r5, #0x4034
-  0x0801e67a: c2f20005  movt     r5, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x0801e67a: c2f20005  movt     r5, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x0801e67e: 2878      ldrb     r0, [r5]
   0x0801e680: 42f6bc34  movw     r4, #0x2bbc
   0x0801e684: c2f20004  movt     r4, #0x2000 ; =0x20002BBC (g_bss_20002bbc)
@@ -20032,11 +20050,11 @@ sub_0801e77e:
   0x0801e77e: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x0801e782: 9bb0      sub      sp, #0x6c
   0x0801e784: 44f28406  movw     r6, #0x4084
-  0x0801e788: c2f20006  movt     r6, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801e788: c2f20006  movt     r6, #0x2000 ; =0x20004084 (g_param_store)
   0x0801e78c: 96f8c701  ldrb.w   r0, [r6, #0x1c7]
   0x0801e790: 44f23401  movw     r1, #0x4034
   0x0801e794: 48f21f5c  movw     ip, #0x851f
-  0x0801e798: c2f20001  movt     r1, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x0801e798: c2f20001  movt     r1, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x0801e79c: 8003      lsls     r0, r0, #0xe
   0x0801e79e: c5f2eb1c  movt     ip, #0x51eb ; =0x51EB851F
   0x0801e7a2: b1f84630  ldrh.w   r3, [r1, #0x46]
@@ -20394,7 +20412,7 @@ sub_0801eac8:
   0x0801ebc8: 08bf      it       eq
   0x0801ebca: 40f40052  orreq    r2, r0, #0x2000
   0x0801ebce: 44f23400  movw     r0, #0x4034
-  0x0801ebd2: c2f20000  movt     r0, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x0801ebd2: c2f20000  movt     r0, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x0801ebd6: a0f84620  strh.w   r2, [r0, #0x46]
   0x0801ebda: 0998      ldr      r0, [sp, #0x24]
   0x0801ebdc: b6f8b923  ldrh.w   r2, [r6, #0x3b9]
@@ -20650,7 +20668,7 @@ sub_0801eef2:
 ; Callers:  main_state_machine_tick
 sub_0801ef28:
   0x0801ef28: 44f23400  movw     r0, #0x4034
-  0x0801ef2c: c2f20000  movt     r0, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x0801ef2c: c2f20000  movt     r0, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x0801ef30: 0021      movs     r1, #0
   0x0801ef32: 0170      strb     r1, [r0]
   0x0801ef34: 7047      bx       lr
@@ -20670,7 +20688,7 @@ system_app_init:
   0x0801f1c8: 0028      cmp      r0, #0
   0x0801f1ca: 18bf      it       ne
   0x0801f1cc: 0120      movne    r0, #1
-  0x0801f1ce: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801f1ce: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801f1d2: 81f82c03  strb.w   r0, [r1, #0x32c]
   0x0801f1d6: 4ff00060  mov.w    r0, #0x8000000
   0x0801f1da: 4ff42841  mov.w    r1, #0xa800
@@ -20716,7 +20734,7 @@ sub_0801f240:
   0x0801f252: 5960      str      r1, [r3, #4]
   0x0801f254: c3f81e10  str.w    r1, [r3, #0x1e]
   0x0801f258: 44f28401  movw     r1, #0x4084
-  0x0801f25c: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801f25c: c2f20001  movt     r1, #0x2000 ; =0x20004084 (g_param_store)
   0x0801f260: 91f8dd10  ldrb.w   r1, [r1, #0xdd]
   0x0801f264: 0022      movs     r2, #0
   0x0801f266: 4ff0000c  mov.w    ip, #0
@@ -20735,16 +20753,17 @@ sub_0801f240:
   0x0801f292: 0000      movs     r0, r0
 
 ; ===========================================================================
-; Function: sub_0801f294 @ 0x0801F294 (size=270 bytes, subsystem=control)
+; Function: hw_sensor_comms_scheduler_1ms @ 0x0801F294 (size=270 bytes, subsystem=control)
+; Note:     1ms/10ms/100ms/1000ms cooperative scheduler for CAN, USART3, torque/cadence sensors, throttle, flash
 ; Callers:  main_state_machine_tick
 ; Callees:  sub_08014094, sub_080142da, can_sub_080143d0, can_sub_080143e4, can_sub_0801440e, can_sub_08014428, sub_08014554, sub_080145e8, flash_crc_sub_08015294, sub_08015e54, sub_08016230, sub_0801660c ...
-sub_0801f294:
+hw_sensor_comms_scheduler_1ms:
   0x0801f294: b0b5      push     {r4, r5, r7, lr}
   0x0801f296: f5f7c7f8  bl       #0x8014428 ; can_sub_08014428
   0x0801f29a: faf76bfb  bl       #0x8019974 ; usart3_sub_08019974
   0x0801f29e: f7f7b5f9  bl       #0x801660c ; sub_0801660c
-  0x0801f2a2: f9f772fb  bl       #0x801898a ; sub_0801898a
-  0x0801f2a6: faf7a3fa  bl       #0x80197f0 ; hal_sub_080197f0
+  0x0801f2a2: f9f772fb  bl       #0x801898a ; cadence_sensor_tick_1ms
+  0x0801f2a6: faf7a3fa  bl       #0x80197f0 ; torque_sensor_hw_read
   0x0801f2aa: faf7b3fe  bl       #0x801a014 ; sub_0801a014
   0x0801f2ae: f5f7f1ff  bl       #0x8015294 ; flash_crc_sub_08015294
   0x0801f2b2: f8f7aeff  bl       #0x8018212 ; sub_08018212
@@ -20785,7 +20804,7 @@ sub_0801f294:
   0x0801f31c: 07e0      b        #0x801f32e
   0x0801f31e: f7f71dfa  bl       #0x801675c ; sub_0801675c
   0x0801f322: 04e0      b        #0x801f32e
-  0x0801f324: f9f7d0ff  bl       #0x80192c8 ; sub_080192c8
+  0x0801f324: f9f7d0ff  bl       #0x80192c8 ; throttle_proc_tick_10ms
   0x0801f328: 01e0      b        #0x801f32e
   0x0801f32a: f7f70dfe  bl       #0x8016f48 ; hal_sub_08016f48
   0x0801f32e: 2088      ldrh     r0, [r4]
@@ -20834,16 +20853,17 @@ sub_0801f294:
   0x0801f39e: f9f715b8  b.w      #0x80183cc
 
 ; ===========================================================================
-; Function: sub_0801f3a2 @ 0x0801F3A2 (size=1166 bytes, subsystem=control)
+; Function: hw_load_all_params @ 0x0801F3A2 (size=1166 bytes, subsystem=control)
+; Note:     Copy hardware/sensor params from g_param_store (0x20004084) into g_hw_state (0x200009EC) and invoke sensor loaders
 ; Callers:  main_state_machine_tick
 ; Callees:  sub_08013d66, sub_08013dd0, sub_0801407c, sub_0801453e, sub_080146a4, sub_08016448, 0x08016C36, sub_08016d9c, sub_08017572, sub_08017700, sub_080178f6, sub_080181c2 ...
-sub_0801f3a2:
+hw_load_all_params:
   0x0801f3a2: 70b5      push     {r4, r5, r6, lr}
   0x0801f3a4: 44f28405  movw     r5, #0x4084
-  0x0801f3a8: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801f3a8: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_param_store)
   0x0801f3ac: 40f6ec14  movw     r4, #0x9ec
   0x0801f3b0: 95f8b305  ldrb.w   r0, [r5, #0x5b3]
-  0x0801f3b4: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801f3b4: c2f20004  movt     r4, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801f3b8: 95f8b515  ldrb.w   r1, [r5, #0x5b5]
   0x0801f3bc: 84f88800  strb.w   r0, [r4, #0x88]
   0x0801f3c0: d5f8b705  ldr.w    r0, [r5, #0x5b7]
@@ -21134,7 +21154,7 @@ sub_0801f3a2:
   0x0801f7f8: 84f88961  strb.w   r6, [r4, #0x189]
   0x0801f7fc: c4f88e11  str.w    r1, [r4, #0x18e]
   0x0801f800: 84f89201  strb.w   r0, [r4, #0x192]
-  0x0801f804: f9f716f8  bl       #0x8018834 ; sub_08018834
+  0x0801f804: f9f716f8  bl       #0x8018834 ; cadence_sensor_load_params
   0x0801f808: 95f89f05  ldrb.w   r0, [r5, #0x59f]
   0x0801f80c: 95f8a115  ldrb.w   r1, [r5, #0x5a1]
   0x0801f810: 95f8a325  ldrb.w   r2, [r5, #0x5a3]
@@ -21149,12 +21169,12 @@ sub_0801f3a2:
 ; ===========================================================================
 ; Function: sub_0801f830 @ 0x0801F830 (size=62 bytes, subsystem=control)
 ; Callers:  main_state_machine_tick
-; Callees:  sub_08013d52, sub_08013dbc, sub_0801415c, sub_0801424e, sub_08016d28, sub_080176e8, sub_080178e8, sub_080187cc, sub_08018f84, sub_0801919c, sub_08019da0, 0x0801A51E
+; Callees:  sub_08013d52, sub_08013dbc, sub_0801415c, sub_0801424e, sub_08016d28, sub_080176e8, sub_080178e8, cadence_sensor_init_state, sub_08018f84, sub_0801919c, sub_08019da0, 0x0801A51E
 sub_0801f830:
   0x0801f830: 80b5      push     {r7, lr}
   0x0801f832: f8f759f8  bl       #0x80178e8 ; sub_080178e8
   0x0801f836: f7f757ff  bl       #0x80176e8 ; sub_080176e8
-  0x0801f83a: f8f7c7ff  bl       #0x80187cc ; sub_080187cc
+  0x0801f83a: f8f7c7ff  bl       #0x80187cc ; cadence_sensor_init_state
   0x0801f83e: 43f21c30  movw     r0, #0x331c
   0x0801f842: c2f20000  movt     r0, #0x2000 ; =0x2000331C (g_bss_2000331c)
   0x0801f846: f4f789fc  bl       #0x801415c ; sub_0801415c
@@ -21173,13 +21193,13 @@ sub_0801f830:
 ; Callers:  main_state_machine_tick
 sub_0801f8b6:
   0x0801f8b6: 40f6ec10  movw     r0, #0x9ec
-  0x0801f8ba: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0801f8ba: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801f8be: b0f87803  ldrh.w   r0, [r0, #0x378]
   0x0801f8c2: 0828      cmp      r0, #8
   0x0801f8c4: 18bf      it       ne
   0x0801f8c6: 7047      bxne     lr
   0x0801f8c8: 44f28400  movw     r0, #0x4084
-  0x0801f8cc: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0801f8cc: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0801f8d0: 0021      movs     r1, #0
   0x0801f8d2: a0f89f15  strh.w   r1, [r0, #0x59f]
   0x0801f8d6: a0f85515  strh.w   r1, [r0, #0x555]
@@ -21198,7 +21218,7 @@ sub_08020400:
 ; Callers:  flash_param_sub_080147d4
 sub_08020406:
   0x08020406: 44f28400  movw     r0, #0x4084
-  0x0802040a: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0802040a: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0802040e: 42f23d21  movw     r1, #0x223d
   0x08020412: 0022      movs     r2, #0
   0x08020414: 4250      str      r2, [r0, r1]
@@ -21216,7 +21236,7 @@ sub_08020406:
 ; Callers:  flash_param_sub_080147d4
 sub_0802157c:
   0x0802157c: 44f28400  movw     r0, #0x4084
-  0x08021580: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08021580: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x08021584: 44f6d031  movw     r1, #0x4bd0
   0x08021588: 4ff0ff32  mov.w    r2, #-1
   0x0802158c: 4250      str      r2, [r0, r1]
@@ -21230,7 +21250,7 @@ sub_08021590:
   0x08021594: 44f28404  movw     r4, #0x4084
   0x08021598: 1e21      movs     r1, #0x1e
   0x0802159a: 0328      cmp      r0, #3
-  0x0802159c: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x0802159c: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_param_store)
   0x080215a0: c0f23c01  movt     r1, #0x3c
   0x080215a4: 05d0      beq      #0x80215b2
   0x080215a6: 0228      cmp      r0, #2
@@ -21300,7 +21320,7 @@ sub_0802206c:
 sub_08022090:
   0x08022090: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x08022094: 44f28400  movw     r0, #0x4084
-  0x08022098: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08022098: c2f20000  movt     r0, #0x2000 ; =0x20004084 (g_param_store)
   0x0802209c: 90f8e220  ldrb.w   r2, [r0, #0xe2]
   0x080220a0: 90f80733  ldrb.w   r3, [r0, #0x307]
   0x080220a4: 42f01f02  orr      r2, r2, #0x1f
@@ -21351,7 +21371,7 @@ sub_08022090:
   0x08022138: 00f84f2f  strb     r2, [r0, #0x4f]!
   0x0802213c: 40f6ec1c  movw     ip, #0x9ec
   0x08022140: 00f12402  add.w    r2, r0, #0x24
-  0x08022144: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08022144: c2f2000c  movt     ip, #0x2000 ; =0x200009EC (g_hw_state)
   0x08022148: 437f      ldrb     r3, [r0, #0x1d]
   0x0802214a: ccf83c20  str.w    r2, [ip, #0x3c]
   0x0802214e: 40f20112  movw     r2, #0x101
@@ -21371,7 +21391,7 @@ sub_08022090:
   0x0802217e: 01fb0ef1  mul      r1, r1, lr
   0x08022182: 43f66833  movw     r3, #0x3b68
   0x08022186: 1181      strh     r1, [r2, #8]
-  0x08022188: c2f20003  movt     r3, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x08022188: c2f20003  movt     r3, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0802218c: 02f15101  add.w    r1, r2, #0x51
   0x08022190: 02f15204  add.w    r4, r2, #0x52
   0x08022194: c3f8c010  str.w    r1, [r3, #0xc0]
@@ -21428,8 +21448,8 @@ sub_08022090:
 sub_08022240:
   0x08022240: 43f66830  movw     r0, #0x3b68
   0x08022244: 44f28402  movw     r2, #0x4084
-  0x08022248: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
-  0x0802224c: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08022248: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
+  0x0802224c: c2f20002  movt     r2, #0x2000 ; =0x20004084 (g_param_store)
   0x08022250: 90f8e812  ldrb.w   r1, [r0, #0x2e8]
   0x08022254: 92f83930  ldrb.w   r3, [r2, #0x39]
   0x08022258: 01f0010c  and      ip, r1, #1
@@ -21453,12 +21473,13 @@ sub_08022240:
   0x0802229c: 7047      bx       lr
 
 ; ===========================================================================
-; Function: sub_0802229e @ 0x0802229E (size=132 bytes, subsystem=control)
+; Function: ctrl_to_foc_sync_1ms @ 0x0802229E (size=132 bytes, subsystem=control)
+; Note:     1ms adapter scaling motor Iq current command and drive mode from g_ctrl_ctx into g_foc_cmd (0x20004034)
 ; Callers:  main_state_machine_tick
-sub_0802229e:
+ctrl_to_foc_sync_1ms:
   0x0802229e: f0b5      push     {r4, r5, r6, r7, lr}
   0x080222a0: 43f66830  movw     r0, #0x3b68
-  0x080222a4: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x080222a4: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x080222a8: b0f9a612  ldrsh.w  r1, [r0, #0x2a6]
   0x080222ac: 48f6ad3c  movw     ip, #0x8bad
   0x080222b0: 8903      lsls     r1, r1, #0xe
@@ -21478,7 +21499,7 @@ sub_0802229e:
   0x080222e4: a1fb0e14  umull    r1, r4, r1, lr
   0x080222e8: 90f89412  ldrb.w   r1, [r0, #0x294]
   0x080222ec: 44f23405  movw     r5, #0x4034
-  0x080222f0: c2f20005  movt     r5, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x080222f0: c2f20005  movt     r5, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x080222f4: 2970      strb     r1, [r5]
   0x080222f6: b0f89e12  ldrh.w   r1, [r0, #0x29e]
   0x080222fa: b0f89862  ldrh.w   r6, [r0, #0x298]
@@ -21504,13 +21525,13 @@ sub_0802229e:
 sub_080224b6:
   0x080224b6: b0b5      push     {r4, r5, r7, lr}
   0x080224b8: 44f2840e  movw     lr, #0x4084
-  0x080224bc: c2f2000e  movt     lr, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x080224bc: c2f2000e  movt     lr, #0x2000 ; =0x20004084 (g_param_store)
   0x080224c0: 9ef89910  ldrb.w   r1, [lr, #0x99]
   0x080224c4: 9ef89b30  ldrb.w   r3, [lr, #0x9b]
   0x080224c8: 43f6683c  movw     ip, #0x3b68
   0x080224cc: 9ef89a20  ldrb.w   r2, [lr, #0x9a]
   0x080224d0: 01f00f04  and      r4, r1, #0xf
-  0x080224d4: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x080224d4: c2f2000c  movt     ip, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x080224d8: 0909      lsrs     r1, r1, #4
   0x080224da: 8cf85e10  strb.w   r1, [ip, #0x5e]
   0x080224de: 03f00101  and      r1, r3, #1
@@ -21637,7 +21658,7 @@ sub_080224b6:
   0x08022656: 142b      cmp      r3, #0x14
   0x08022658: f3d1      bne      #0x8022642
   0x0802265a: 40f6ec12  movw     r2, #0x9ec
-  0x0802265e: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0802265e: c2f20002  movt     r2, #0x2000 ; =0x200009EC (g_hw_state)
   0x08022662: bef8e700  ldrh.w   r0, [lr, #0xe7]
   0x08022666: d2f86823  ldr.w    r2, [r2, #0x368]
   0x0802266a: 1080      strh     r0, [r2]
@@ -21651,7 +21672,7 @@ sub_08022810:
   0x08022814: c2f20000  movt     r0, #0x2000 ; =0x20004024 (g_bss_20004024)
   0x08022818: 0079      ldrb     r0, [r0, #4]
   0x0802281a: 43f66831  movw     r1, #0x3b68
-  0x0802281e: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0802281e: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x08022822: 81f85c00  strb.w   r0, [r1, #0x5c]
   0x08022826: 7047      bx       lr
 
@@ -21674,11 +21695,11 @@ sub_08022828:
 sub_08022846:
   0x08022846: 80b5      push     {r7, lr}
   0x08022848: 43f66830  movw     r0, #0x3b68
-  0x0802284c: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x0802284c: c2f20000  movt     r0, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x08022850: d0f8a010  ldr.w    r1, [r0, #0xa0]
   0x08022854: 44f23402  movw     r2, #0x4034
   0x08022858: 0b78      ldrb     r3, [r1]
-  0x0802285a: c2f20002  movt     r2, #0x2000 ; =0x20004034 (g_bss_20004034)
+  0x0802285a: c2f20002  movt     r2, #0x2000 ; =0x20004034 (g_foc_cmd)
   0x0802285e: 92f837c0  ldrb.w   ip, [r2, #0x37]
   0x08022862: ff2b      cmp      r3, #0xff
   0x08022864: 08bf      it       eq
@@ -21707,15 +21728,16 @@ sub_08022846:
   0x080228ac: 80bd      pop      {r7, pc}
 
 ; ===========================================================================
-; Function: sub_08022926 @ 0x08022926 (size=264 bytes, subsystem=control)
+; Function: hw_to_ctrl_sync_1ms @ 0x08022926 (size=264 bytes, subsystem=control)
+; Note:     1ms adapter copying sensor measurements (torque, cadence, throttle, etc.) from g_hw_state to g_ctrl_ctx
 ; Callers:  main_state_machine_tick
-sub_08022926:
+hw_to_ctrl_sync_1ms:
   0x08022926: 80b5      push     {r7, lr}
   0x08022928: 40f6ec10  movw     r0, #0x9ec
-  0x0802292c: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x0802292c: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08022930: d0f80623  ldr.w    r2, [r0, #0x306]
   0x08022934: 43f66831  movw     r1, #0x3b68
-  0x08022938: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x08022938: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x0802293c: c1f81a20  str.w    r2, [r1, #0x1a]
   0x08022940: b0f8ee22  ldrh.w   r2, [r0, #0x2ee]
   0x08022944: b0f80433  ldrh.w   r3, [r0, #0x304]
@@ -21789,7 +21811,7 @@ sub_08022926:
 sub_08022a2e:
   0x08022a2e: 70b5      push     {r4, r5, r6, lr}
   0x08022a30: 40f6ec10  movw     r0, #0x9ec
-  0x08022a34: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08022a34: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x08022a38: d0f83043  ldr.w    r4, [r0, #0x330]
   0x08022a3c: 2278      ldrb     r2, [r4]
   0x08022a3e: 6178      ldrb     r1, [r4, #1]
@@ -21860,7 +21882,7 @@ sub_08022a2e:
 sub_08022bae:
   0x08022bae: b0b5      push     {r4, r5, r7, lr}
   0x08022bb0: 44f28404  movw     r4, #0x4084
-  0x08022bb4: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_bss_20004084)
+  0x08022bb4: c2f20004  movt     r4, #0x2000 ; =0x20004084 (g_param_store)
   0x08022bb8: b4f8c300  ldrh.w   r0, [r4, #0xc3]
   0x08022bbc: 0028      cmp      r0, #0
   0x08022bbe: 44d0      beq      #0x8022c4a
@@ -21868,11 +21890,11 @@ sub_08022bae:
   0x08022bc4: aa29      cmp      r1, #0xaa
   0x08022bc6: 40d1      bne      #0x8022c4a
   0x08022bc8: 40f6ec11  movw     r1, #0x9ec
-  0x08022bcc: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_data_200009ec)
+  0x08022bcc: c2f20001  movt     r1, #0x2000 ; =0x200009EC (g_hw_state)
   0x08022bd0: 91f85313  ldrb.w   r1, [r1, #0x353]
   0x08022bd4: c9bb      cbnz     r1, #0x8022c4a
   0x08022bd6: 43f66831  movw     r1, #0x3b68
-  0x08022bda: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_bss_20003b68)
+  0x08022bda: c2f20001  movt     r1, #0x2000 ; =0x20003B68 (g_ctrl_ctx)
   0x08022bde: d1f8a010  ldr.w    r1, [r1, #0xa0]
   0x08022be2: 0978      ldrb     r1, [r1]
   0x08022be4: ff29      cmp      r1, #0xff

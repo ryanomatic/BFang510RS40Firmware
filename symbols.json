@@ -390,11 +390,11 @@
       "auto_named": true
     },
     "0x0800AFD8": {
-      "name": "sub_0800afd8",
+      "name": "battery_soc_tick_100ms",
       "size": 556,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "100ms battery voltage/SOC lookup and low-voltage monitor",
+      "auto_named": false
     },
     "0x0800B204": {
       "name": "sub_0800b204",
@@ -453,18 +453,18 @@
       "auto_named": true
     },
     "0x0800BD42": {
-      "name": "sub_0800bd42",
+      "name": "motor_arbiter_load_params",
       "size": 190,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Load 1ms current slew rates (walk/PAS ramp up & down) and max current limit into g_motor_arbiter_ctx",
+      "auto_named": false
     },
     "0x0800BE00": {
-      "name": "sub_0800be00",
+      "name": "motor_arbiter_tick_1ms",
       "size": 1680,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms drive mode arbiter (idle/walk/throttle/PAS), current target slew, derating multipliers -> g_ctrl_ctx+0x2a6",
+      "auto_named": false
     },
     "0x0800C490": {
       "name": "sub_0800c490",
@@ -474,11 +474,11 @@
       "auto_named": true
     },
     "0x0800C4A2": {
-      "name": "sub_0800c4a2",
+      "name": "rider_power_energy_tick_10ms",
       "size": 136,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "10ms rider power accumulator and energy/calorie counter",
+      "auto_named": false
     },
     "0x0800C52A": {
       "name": "sub_0800c52a",
@@ -628,18 +628,18 @@
       "auto_named": true
     },
     "0x0800D640": {
-      "name": "lut_sub_0800d640",
+      "name": "pas_assist_load_params",
       "size": 460,
       "subsystem": "control",
-      "comment": "References Flash .rodata lookup tables",
-      "auto_named": true
+      "comment": "Load PAS start degree/edges, start torque override (param*50), per-level soft-start ramp rates, and assist ratios into g_pas_assist_ctx",
+      "auto_named": false
     },
     "0x0800D80C": {
-      "name": "sub_0800d80c",
+      "name": "pas_assist_tick_10ms",
       "size": 1390,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "10ms PAS/torque assist engine: angle/torque start gate, rider power calc, assist ratio, soft-start slew ramp, 850ms post-throttle/walk blanking",
+      "auto_named": false
     },
     "0x0800DD7A": {
       "name": "sub_0800dd7a",
@@ -663,18 +663,18 @@
       "auto_named": true
     },
     "0x0800DF0A": {
-      "name": "sub_0800df0a",
+      "name": "freewheel_guard_load_params",
       "size": 82,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Load motor-vs-cadence anti-runaway guard params (disabled when param 0x0153 == 65535)",
+      "auto_named": false
     },
     "0x0800DF5C": {
-      "name": "sub_0800df5c",
+      "name": "freewheel_guard_tick_1ms",
       "size": 164,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms anti-runaway guard checking motor movement without cadence edges",
+      "auto_named": false
     },
     "0x0800E000": {
       "name": "sub_0800e000",
@@ -726,18 +726,18 @@
       "auto_named": true
     },
     "0x0800EA94": {
-      "name": "sub_0800ea94",
+      "name": "torque_proc_load_params",
       "size": 206,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Load torque zero (750 mV), running threshold (820 mV), max (3200 mV), re-zero wait (3000 ms), IIR coeff into g_torque_ctx",
+      "auto_named": false
     },
     "0x0800EB62": {
-      "name": "sub_0800eb62",
+      "name": "torque_proc_tick_10ms",
       "size": 642,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "10ms torque processor: coasting dynamic re-zero (750..995 mV), hardcoded +245 mV (0xF5) startup deadzone @ 0x0800ED08, IIR filter",
+      "auto_named": false
     },
     "0x0800EDE4": {
       "name": "sub_0800ede4",
@@ -1692,11 +1692,11 @@
       "auto_named": true
     },
     "0x08015AC4": {
-      "name": "sub_08015ac4",
+      "name": "param_apply_rodata_defaults_and_clamp",
       "size": 856,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Iterate 778-entry .rodata parameter descriptor tables: overwrite (flags & 3)==0 params from defaults and clamp all params to [min..max]",
+      "auto_named": false
     },
     "0x08015E1C": {
       "name": "flash_param_sub_08015e1c",
@@ -2007,25 +2007,25 @@
       "auto_named": true
     },
     "0x080187CC": {
-      "name": "sub_080187cc",
+      "name": "cadence_sensor_init_state",
       "size": 104,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Initialize PAS cadence decoder state (min_rpm=6, GPIO quadrature baseline)",
+      "auto_named": false
     },
     "0x08018834": {
-      "name": "sub_08018834",
+      "name": "cadence_sensor_load_params",
       "size": 342,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Load PAS magnet count (72 -> 144 edges/rev), Gray-code LUT, filter & stop-delay params into g_cadence_ctx",
+      "auto_named": false
     },
     "0x0801898A": {
-      "name": "sub_0801898a",
+      "name": "cadence_sensor_tick_1ms",
       "size": 782,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms dual-GPIO quadrature PAS decoder: direction, forward_edge_count, cadence RPM, timeout, oscillation lockout",
+      "auto_named": false
     },
     "0x08018C98": {
       "name": "foc_sub_08018c98",
@@ -2098,11 +2098,11 @@
       "auto_named": true
     },
     "0x080192C8": {
-      "name": "sub_080192c8",
+      "name": "throttle_proc_tick_10ms",
       "size": 532,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "10ms throttle voltage state machine and output ramp",
+      "auto_named": false
     },
     "0x080194DC": {
       "name": "hal_sub_080194dc",
@@ -2140,11 +2140,11 @@
       "auto_named": true
     },
     "0x080197F0": {
-      "name": "hal_sub_080197f0",
+      "name": "torque_sensor_hw_read",
       "size": 162,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (TIM3)",
-      "auto_named": true
+      "comment": "Read torque sensor (ADC channel or TIM3 PWM capture), scale to 0..3300 mV, write g_hw_state+0x31a",
+      "auto_named": false
     },
     "0x08019892": {
       "name": "usart3_sub_08019892",
@@ -2273,18 +2273,18 @@
       "auto_named": true
     },
     "0x0801A740": {
-      "name": "sub_0801a740",
+      "name": "iir_filter_reset",
       "size": 10,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Zero fixed-point 1st-order IIR filter state",
+      "auto_named": false
     },
     "0x0801A74A": {
-      "name": "sub_0801a74a",
+      "name": "iir_filter_step",
       "size": 46,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Fixed-point 1st-order IIR filter step: acc += ((in - out) * alpha) >> shift; out = acc >> (14 - shift)",
+      "auto_named": false
     },
     "0x0801A778": {
       "name": "sub_0801a778",
@@ -2847,18 +2847,18 @@
       "auto_named": true
     },
     "0x0801C314": {
-      "name": "sub_0801c314",
+      "name": "ride_control_scheduler_1ms",
       "size": 244,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms/10ms/100ms/1000ms cooperative scheduler for ride assist, torque, PAS, and motor arbiter",
+      "auto_named": false
     },
     "0x0801C408": {
-      "name": "sub_0801c408",
+      "name": "ctrl_load_all_params",
       "size": 1950,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Copy active profile params from g_param_store (0x20004084) into g_ctrl_ctx (0x20003B68) and invoke subsystem loaders",
+      "auto_named": false
     },
     "0x0801CBA6": {
       "name": "sub_0801cba6",
@@ -3015,18 +3015,18 @@
       "auto_named": true
     },
     "0x0801F294": {
-      "name": "sub_0801f294",
+      "name": "hw_sensor_comms_scheduler_1ms",
       "size": 270,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms/10ms/100ms/1000ms cooperative scheduler for CAN, USART3, torque/cadence sensors, throttle, flash",
+      "auto_named": false
     },
     "0x0801F3A2": {
-      "name": "sub_0801f3a2",
+      "name": "hw_load_all_params",
       "size": 1166,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Copy hardware/sensor params from g_param_store (0x20004084) into g_hw_state (0x200009EC) and invoke sensor loaders",
+      "auto_named": false
     },
     "0x0801F830": {
       "name": "sub_0801f830",
@@ -3155,11 +3155,11 @@
       "auto_named": true
     },
     "0x0802229E": {
-      "name": "sub_0802229e",
+      "name": "ctrl_to_foc_sync_1ms",
       "size": 132,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms adapter scaling motor Iq current command and drive mode from g_ctrl_ctx into g_foc_cmd (0x20004034)",
+      "auto_named": false
     },
     "0x08022322": {
       "name": "adc_sub_08022322",
@@ -3211,11 +3211,11 @@
       "auto_named": true
     },
     "0x08022926": {
-      "name": "sub_08022926",
+      "name": "hw_to_ctrl_sync_1ms",
       "size": 264,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms adapter copying sensor measurements (torque, cadence, throttle, etc.) from g_hw_state to g_ctrl_ctx",
+      "auto_named": false
     },
     "0x08022A2E": {
       "name": "sub_08022a2e",
@@ -3373,10 +3373,10 @@
       "comment": "Referenced by 4 function(s)"
     },
     "0x200009EC": {
-      "name": "g_data_200009ec",
+      "name": "g_hw_state",
       "size": 4,
       "section": ".data",
-      "comment": "Referenced by 86 function(s)"
+      "comment": "Hardware & sensor runtime state struct (torque @ +0x31a, cadence @ +0x2bc..+0x2c6)"
     },
     "0x20000DC4": {
       "name": "g_data_20000dc4",
@@ -3457,10 +3457,10 @@
       "comment": "Referenced by 6 function(s)"
     },
     "0x200011F4": {
-      "name": "g_bss_200011f4",
+      "name": "g_motor_arbiter_ctx",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 9 function(s)"
+      "comment": "Motor drive arbiter & 1ms current slew context"
     },
     "0x20001270": {
       "name": "g_bss_20001270",
@@ -3511,10 +3511,10 @@
       "comment": "Referenced by 4 function(s)"
     },
     "0x20001470": {
-      "name": "g_bss_20001470",
+      "name": "g_pas_assist_ctx",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 12 function(s)"
+      "comment": "PAS/torque assist engine context (start_edges @ +0x26, start_torque_override @ +0x24, assist_demand @ +0xee)"
     },
     "0x20001564": {
       "name": "g_bss_20001564",
@@ -3547,10 +3547,10 @@
       "comment": "Referenced by 1 function(s)"
     },
     "0x200016F8": {
-      "name": "g_bss_200016f8",
+      "name": "g_torque_ctx",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 7 function(s)"
+      "comment": "Torque processor context (dynamic_zero @ +0x3a, startup_thresh @ +0x38, filtered_torque @ +0x58)"
     },
     "0x20001754": {
       "name": "g_bss_20001754",
@@ -3739,10 +3739,10 @@
       "comment": "Referenced by 4 function(s)"
     },
     "0x20003610": {
-      "name": "g_bss_20003610",
+      "name": "g_cadence_ctx",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 8 function(s)"
+      "comment": "PAS quadrature cadence decoder context"
     },
     "0x20003690": {
       "name": "g_bss_20003690",
@@ -3769,10 +3769,10 @@
       "comment": "Referenced by 5 function(s)"
     },
     "0x20003724": {
-      "name": "g_bss_20003724",
+      "name": "g_torque_hw_ctx",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 3 function(s)"
+      "comment": "Torque hardware reader (ADC / TIM3 PWM) context"
     },
     "0x20003734": {
       "name": "g_bss_20003734",
@@ -3811,10 +3811,10 @@
       "comment": "Referenced by 1 function(s)"
     },
     "0x20003B68": {
-      "name": "g_bss_20003b68",
+      "name": "g_ctrl_ctx",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 63 function(s)"
+      "comment": "Ride control runtime context struct (torque @ +0x90, cadence @ +0x92, forward_edges @ +0x94, Iq cmd @ +0x2a6)"
     },
     "0x20003EEC": {
       "name": "g_bss_20003eec",
@@ -3859,10 +3859,10 @@
       "comment": "Referenced by 6 function(s)"
     },
     "0x20004034": {
-      "name": "g_bss_20004034",
+      "name": "g_foc_cmd",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 13 function(s)"
+      "comment": "FOC motor command interface struct (run_mode @ +0x00, scaled Iq @ +0x1a)"
     },
     "0x2000407C": {
       "name": "g_bss_2000407c",
@@ -3877,10 +3877,10 @@
       "comment": "Referenced by 1 function(s)"
     },
     "0x20004084": {
-      "name": "g_bss_20004084",
+      "name": "g_param_store",
       "size": 4,
       "section": ".bss",
-      "comment": "Referenced by 41 function(s)"
+      "comment": "Active parameter store & profile tables loaded from Flash EEPROM / .rodata descriptors"
     },
     "0x20008DD8": {
       "name": "g_bss_20008dd8",
@@ -3939,22 +3939,22 @@
       "comment": "Referenced by: lut_sub_0800af4c"
     },
     "0x080232A4": {
-      "name": "lut_motor_map_1",
+      "name": "param_desc_table_global",
       "size": 12146,
       "element_type": "u16",
-      "comment": "Primary motor assist/torque map #1 (pointed to by g_rodata_ptr_table[1])"
+      "comment": "934-entry (13B stride) global/general parameter descriptor table (pid, sram_ptr, min, max, default, flags)"
     },
     "0x08026216": {
-      "name": "lut_motor_map_2",
+      "name": "param_desc_table_profile2",
       "size": 10114,
       "element_type": "u16",
-      "comment": "Primary motor assist/torque map #2 (pointed to by g_rodata_ptr_table[2])"
+      "comment": "778-entry (13B stride) Profile 2 parameter descriptor table (0x20004B97..0x200050A3)"
     },
     "0x08028998": {
-      "name": "lut_motor_map_3",
+      "name": "param_desc_table_profile1",
       "size": 10114,
       "element_type": "u16",
-      "comment": "Primary motor assist/torque map #3 (pointed to by g_rodata_ptr_table[3])"
+      "comment": "778-entry (13B stride) Profile 1 parameter descriptor table (0x20004689..0x20004B95)"
     },
     "0x0802B11A": {
       "name": "rodata_0802b11a",
@@ -3981,10 +3981,10 @@
       "comment": "Referenced by: lut_sub_08018f86"
     },
     "0x0802B22E": {
-      "name": "lut_motor_map_4",
+      "name": "param_desc_table_profile3",
       "size": 10114,
       "element_type": "u16",
-      "comment": "Primary motor assist/torque map #4 (pointed to by g_rodata_ptr_table[4])"
+      "comment": "778-entry (13B stride) Profile 3 parameter descriptor table (0x200050A5..0x200055B1, master flags source for param_apply_rodata_defaults_and_clamp)"
     },
     "0x0802D9B0": {
       "name": "rodata_0802d9b0",
@@ -3999,10 +3999,10 @@
       "comment": "Referenced by: lut_sub_0801bf5c, lut_sub_0801c108"
     },
     "0x0802DBD8": {
-      "name": "lut_motor_map_5",
+      "name": "param_desc_table_profile0",
       "size": 10116,
       "element_type": "u16",
-      "comment": "Primary motor assist/torque map #5 (pointed to by g_rodata_ptr_table[5])"
+      "comment": "778-entry (13B stride) Profile 0 active parameter descriptor table (0x2000417B..0x20004687)"
     },
     "0x0803035C": {
       "name": "lut_end_descriptor",
