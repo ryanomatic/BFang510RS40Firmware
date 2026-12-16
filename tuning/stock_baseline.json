@@ -1,0 +1,25 @@
+{
+  "profile_name": "stock_baseline",
+  "description": "Exact factory M510RS M510RSC4814F804002.4_G522_250W parameter values and firmware constants.",
+  "force_override_eeprom": false,
+  "torque_sensor": {
+    "zero_mv": 750,
+    "running_threshold_mv": 820,
+    "startup_deadzone_offset_mv": 245,
+    "dynamic_rezero_enabled": true,
+    "dynamic_rezero_max_mv": 995
+  },
+  "pas_start": {
+    "start_degree_deg": 10,
+    "start_torque_override_param": 50
+  },
+  "soft_start_ramp": {
+    "min_ramp_ticks_10ms": 25,
+    "max_ramp_ticks_10ms": 250,
+    "ramp_down_ticks_10ms": 20,
+    "start_sensitivity_by_level": [4, 4, 5, 5, 6, 6, 7, 8, 8]
+  },
+  "motor_current_slew": {
+    "pas_ramp_up_raw": 250
+  }
+}

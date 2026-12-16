@@ -81,3 +81,20 @@ Workspace for reverse-engineering, labeling, tuning, and rebuilding `M510RSC4814
 > - Inside the application firmware, hardware `CRC` (`0x40023000`) is used by parameter/Flash-storage routines (`0x080147D4..0x08015670`), not for self-checking `.text`.
 > - However, community reports on Bafang controllers running **BL38 (`BOOTLOADER_V3`)** indicate the factory CAN bootloader performs additional validation beyond the 32-byte header CRC16 and may refuse to boot modified images flashed over CAN (staying in bootloader mode until stock firmware is re-flashed).
 > - **Always keep your original untouched `M510RSC4814F804002.4_G522_250W.bin` backup** and verify flashing/recovery procedures (CAN restore or SWD programmer) before writing modified firmware to a live controller.
+
+## Parameterized Pedal-Response Tuning & Simulation
+
+All pedal-engagement parameters live in [`tuning/pedal_response.json`](tuning/pedal_response.json) (with factory values preserved in [`tuning/stock_baseline.json`](tuning/stock_baseline.json)):
+
+1. **Edit parameters** in `tuning/pedal_response.json` (e.g., `startup_deadzone_offset_mv`, `dynamic_rezero_max_mv`, `start_degree_deg`, `start_torque_override_param`, `max_ramp_ticks_10ms`, `start_sensitivity_by_level`, `pas_ramp_up_raw`).
+2. **Simulate Stock vs. Tuned pedal engagement** (exact fixed-point model of `cadence_sensor_tick_1ms`, `torque_proc_tick_10ms`, `pas_assist_tick_10ms`, and `motor_arbiter_tick_1ms`):
+   ```powershell
+   python tools/simulate_pedal.py --config tuning/pedal_response.json
+   ```
+3. **Build the custom `.bin` with verified patches and `CRC16-XMODEM`**:
+   ```powershell
+   python tools/apply_tuning.py --config tuning/pedal_response.json --out build/M510RS_tuned.bin
+   ```
+   - With `force_override_eeprom: true`, modified `.rodata` descriptors also clear `(flags & 3)` so `param_apply_rodata_defaults_and_clamp` (`0x08015AC4`) overwrites previously saved controller EEPROM values on boot and persists the new settings with an updated hardware CRC32.
+   - Because `BOOTLOADER_V3` / BL38 CAN-flashing may reject non-stock signatures on some controllers, keep `M510RSC4814F804002.4_G522_250W.bin` ready for recovery.
+
