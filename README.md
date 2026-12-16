@@ -84,11 +84,11 @@ Workspace for reverse-engineering, labeling, tuning, and rebuilding `M510RSC4814
 
 ## Parameterized Pedal-Response Tuning & Simulation
 
-All pedal-engagement parameters live in [`tuning/pedal_response.json`](tuning/pedal_response.json) (active **v4**), with experimental [`tuning/pedal_response_4Beta.json`](tuning/pedal_response_4Beta.json) (**4Beta**), factory defaults in [`tuning/stock_baseline.json`](tuning/stock_baseline.json), and archived [`tuning/pedal_response_v2.json`](tuning/pedal_response_v2.json) / [`tuning/pedal_response_v3.json`](tuning/pedal_response_v3.json):
+All pedal-engagement parameters live in [`tuning/pedal_response.json`](tuning/pedal_response.json) (active **V4.1 Alpha**), with experimental [`tuning/pedal_response_v4_1_beta.json`](tuning/pedal_response_v4_1_beta.json) (**V4.1 Beta**), factory defaults in [`tuning/stock_baseline.json`](tuning/stock_baseline.json), and archived [`tuning/pedal_response_v2.json`](tuning/pedal_response_v2.json) / [`tuning/pedal_response_v3.json`](tuning/pedal_response_v3.json):
 
 1. **Edit parameters** in `tuning/pedal_response.json`:
    - `torque_sensor`: `zero_mv`, `running_threshold_mv`, `startup_deadzone_offset_mv`, `dynamic_rezero_enabled`, `dynamic_rezero_max_mv`, `iir_alpha` (`0x0800EB54`), `gate_only_deadzone` (`0x0800ED24`)
-   - `pas_start`: `start_degree_deg`, `min_start_edges` (`1` or `2` @ `0x0800D688`), `start_torque_override_param`, `start_torque_override_scale_mv` (`0x0800D6A2`), `startup_cad_eff_floor` (`0x0800D9B2`, stock `700`)
+   - `pas_start`: `start_degree_deg`, `min_start_edges` (`1` or `2` @ `0x0800D688`), `start_torque_override_param`, `start_torque_override_scale_mv` (`0x0800D6A2`), `startup_cad_eff_floor` (`0x0800D9B2`, stock `700`), `zero_cadence_decay_k` (`0x0800D916`, stock `40`, even `2..254`)
    - `soft_start_ramp`: `min_ramp_ticks_10ms` (`>= 10` runtime floor), `max_ramp_ticks_10ms`, `ramp_down_ticks_10ms`, `start_sensitivity_by_level`
    - `motor_current_slew`: `pas_ramp_up_raw`
 2. **Simulate Stock vs. Tuned pedal engagement** (exact fixed-point model of `cadence_sensor_tick_1ms`, `torque_proc_tick_10ms`, `pas_assist_tick_10ms`, and `motor_arbiter_tick_1ms`):
@@ -97,20 +97,20 @@ All pedal-engagement parameters live in [`tuning/pedal_response.json`](tuning/pe
    python tools/simulate_pedal.py --config tuning/pedal_response.json
 
    # 2,000-trial standard + 1,000 post-coast stress + 1,000 hardened safety trials:
-   python tools/simulate_pedal.py --monte-carlo 2000 --config tuning/pedal_response.json --compare tuning/pedal_response_v2.json tuning/pedal_response_v3.json tuning/pedal_response_4Beta.json
+   python tools/simulate_pedal.py --monte-carlo 2000 --config tuning/pedal_response.json --compare tuning/pedal_response_v3.json tuning/pedal_response_v4_1_beta.json
 
    # Multi-core parallel sensitivity sweep & 36,000-candidate optimizer:
    python tools/simulate_pedal.py --optimize --mc-trials 2000 --write-best tuning/pedal_response.json
    ```
-   - **Verified `mc_optimized_pedal_v4` (`build/M510RS_tuned.bin`) results** (`0/1000` false triggers): mean usable power (`50%` assist) **`22.1°` (`124.3 ms`)** (vs `78.4°` Stock, `31.4°` v2, `23.1°` v3), `StdDev` **`27.0°`**, `p95` **`76.5°`**, `>90°` lag **`0.9%`**, post-coast standard **`22.3°` (`125 ms`)**, 1,000-trial post-coast stress **`29.0°` (`132.5 ms`)**, and smoother `3.50 A` `p95` current jerk.
-   - **Verified `mc_optimized_pedal_4Beta` (`build/M510RS_4Beta.bin`) results** (`0/1000` false triggers): adds `gate_only_deadzone` (`+165 mV` gate, subtracts `760 mV` on tick #1) for **`20.5°` (`115.9 ms`)** mean, **`26.3°`** `StdDev`, **`74.4°`** `p95`, **`0.6%` `>90°`**, **`20.6°` (`116 ms`)** post-coast, **`27.5°` (`126.9 ms`)** stress, and `3.50 A` jerk.
+   - **Verified `mc_optimized_pedal_v4_1_alpha` (`build/M510RS_v4.1_alpha.bin` / `build/M510RS_tuned.bin`) results** (`0/1000` false triggers): mean usable power (`50%` assist) **`22.4°` (`125.1 ms`)** (vs `78.9°` Stock, `23.1°` v3), `StdDev` **`27.2°`**, `p95` **`76.7°`**, `>90°` lag **`1.0%`**, post-coast standard **`22.6°` (`126 ms`)**, 1,000-trial post-coast stress **`29.1°` (`132.9 ms`)**, smooth `3.50 A` `p95` current jerk, and stop-pedaling cutout **`63 ms` foot-off / `91 ms` foot-resting (`805 mV`)**.
+   - **Verified `mc_optimized_pedal_v4_1_beta` (`build/M510RS_v4.1_beta.bin`) results** (`0/1000` false triggers): adds `gate_only_deadzone` (`+165 mV` gate, subtracts `760 mV` on tick #1) for **`21.1°` (`118.0 ms`)** mean, **`26.9°`** `StdDev`, **`75.7°`** `p95`, **`0.8%` `>90°`**, **`21.2°` (`118 ms`)** post-coast, **`28.2°` (`128.8 ms`)** stress, `3.50 A` jerk, and **`63 ms` off / `91 ms` rest** cutout.
 3. **Build the custom `.bin` binaries with verified patches and `CRC16-XMODEM`**:
    ```powershell
-   # Primary v4 (most natural proportional torque feel):
-   python tools/apply_tuning.py --config tuning/pedal_response.json --out build/M510RS_tuned.bin --manifest build/tuning_patches.json
+   # Primary V4.1 Alpha (most natural proportional torque feel):
+   python tools/apply_tuning.py --config tuning/pedal_response.json --out build/M510RS_v4.1_alpha.bin --manifest build/tuning_patches_v4_1_alpha.json
 
-   # Optional 4Beta (adds gate-only deadzone to minimize falling-edge cliff):
-   python tools/apply_tuning.py --config tuning/pedal_response_4Beta.json --out build/M510RS_4Beta.bin --manifest build/tuning_patches_4Beta.json
+   # Optional V4.1 Beta (adds gate-only deadzone to minimize falling-edge cliff):
+   python tools/apply_tuning.py --config tuning/pedal_response_v4_1_beta.json --out build/M510RS_v4.1_beta.bin --manifest build/tuning_patches_v4_1_beta.json
    ```
    - With `force_override_eeprom: true`, modified `.rodata` descriptors also clear `(flags & 3)` so `param_apply_rodata_defaults_and_clamp` (`0x08015AC4`) overwrites previously saved controller EEPROM values on boot and persists the new settings with an updated hardware CRC32.
    - Because `BOOTLOADER_V3` / BL38 CAN-flashing may reject non-stock signatures on some controllers, keep `M510RSC4814F804002.4_G522_250W.bin` ready for recovery.

@@ -1,6 +1,6 @@
 {
-  "profile_name": "mc_optimized_pedal_v4",
-  "description": "v4 natural torque-proportional (Fix A): adds startup_cad_eff_floor=800 (+14% to match cruising gain during first 50ms) and smoother pas_ramp_up_raw=350 (3.50A jerk) with 0/1000 false triggers.",
+  "profile_name": "mc_optimized_pedal_v4_1_alpha",
+  "description": "V4.1 Alpha (natural Fix A + fast stop-pedaling cutout): adds zero_cadence_decay_k=4 (0x0800D916) to cut foot-resting cutout to ~91ms (foot-off 63ms) while preserving Fix A (startup_cad_eff_floor=800) and smooth 3.50A jerk.",
   "force_override_eeprom": true,
   "torque_sensor": {
     "zero_mv": 750,
@@ -16,7 +16,8 @@
     "start_torque_override_param": 30,
     "min_start_edges": 2,
     "start_torque_override_scale_mv": 10,
-    "startup_cad_eff_floor": 800
+    "startup_cad_eff_floor": 800,
+    "zero_cadence_decay_k": 4
   },
   "soft_start_ramp": {
     "min_ramp_ticks_10ms": 12,

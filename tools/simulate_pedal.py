@@ -83,6 +83,7 @@ class ExtractedParams:
     start_edges: int
     start_torque_override: int
     startup_cad_eff_floor: int
+    zero_cadence_decay_k: int
     ramp_up_by_level: tuple[int, ...]
     ramp_down_step_q: int
     curr_slew_up: int
@@ -411,6 +412,7 @@ def _extract_params(cfg: dict) -> ExtractedParams:
     start_edges = max(min_start_edges, (int(pas_cfg["start_degree_deg"]) * 72) // 180)
     start_torque_override = int(pas_cfg["start_torque_override_param"]) * ovr_scale
     startup_cad_eff_floor = int(pas_cfg.get("startup_cad_eff_floor", 700))
+    zero_cadence_decay_k = int(pas_cfg.get("zero_cadence_decay_k", 40))
 
     min_ramp = int(ramp_cfg["min_ramp_ticks_10ms"])
     max_ramp = int(ramp_cfg["max_ramp_ticks_10ms"])
@@ -434,6 +436,7 @@ def _extract_params(cfg: dict) -> ExtractedParams:
         start_edges=start_edges,
         start_torque_override=start_torque_override,
         startup_cad_eff_floor=startup_cad_eff_floor,
+        zero_cadence_decay_k=zero_cadence_decay_k,
         ramp_up_by_level=ramp_up_by_level,
         ramp_down_step_q=ramp_down_step_q,
         curr_slew_up=curr_slew_up,
@@ -534,7 +537,7 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
             else:
-                k = 40 if cadence_rpm == 0 else cadence_rpm * 8
+                k = p.zero_cadence_decay_k if cadence_rpm == 0 else cadence_rpm * 8
                 held_torque = (held_torque * k) // (k | 1)
 
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
@@ -556,6 +559,10 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
             else:
                 ramped_q = target_q
             pas_assist_demand = ramped_q // 10
+            if filtered_torq == 0 and cadence_rpm == 0:
+                held_torque = 0
+                ramped_q = 0
+                pas_assist_demand = 0
 
             jerk = cmd_curr_10ma - prev_10ms_curr
             if jerk > max_jerk:
@@ -636,7 +643,7 @@ def run_safety_trial(p: ExtractedParams, st: SafetyTrial) -> bool:
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
             else:
-                held_torque = (held_torque * 40) // 41
+                held_torque = (held_torque * p.zero_cadence_decay_k) // (p.zero_cadence_decay_k | 1)
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
                 rider_power = (held_torque * p.startup_cad_eff_floor) // 10000
                 watts = (rider_power * 637) // 1000
@@ -648,6 +655,10 @@ def run_safety_trial(p: ExtractedParams, st: SafetyTrial) -> bool:
             delta_q = target_q - ramped_q
             ramped_q += min(ramp_up_step_q, delta_q) if delta_q > 0 else max(ramp_down_step_q, delta_q)
             pas_assist_demand = ramped_q // 10
+            if filtered_torq == 0:
+                held_torque = 0
+                ramped_q = 0
+                pas_assist_demand = 0
 
         target_curr = (pas_assist_demand * 6000) >> 12
         diff_c = target_curr - cmd_curr_10ma
@@ -657,7 +668,7 @@ def run_safety_trial(p: ExtractedParams, st: SafetyTrial) -> bool:
     return False
 
 
-def measure_cutout_ms(cfg: dict) -> int:
+def measure_cutout_ms(cfg: dict, rest_mv: int = 750) -> int:
     """Measure stop-pedaling cutout latency (ms from pedal stop until current < 0.50A)."""
     p = _extract_params(cfg)
     ramp_up_step_q = p.ramp_up_by_level[5]
@@ -687,7 +698,7 @@ def measure_cutout_ms(cfg: dict) -> int:
             force = abs(math.sin(math.radians(20.0 + angle_deg))) ** 1.3
             raw_mv = min(3200, int(round(750 + (1450 - 750) * force)))
         else:
-            raw_mv = 750
+            raw_mv = rest_mv
 
         edge_timer_ms += 1
         if t < stop_t and angle_deg >= next_edge_deg:
@@ -728,7 +739,7 @@ def measure_cutout_ms(cfg: dict) -> int:
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
             else:
-                k = 40 if cadence_rpm == 0 else cadence_rpm * 8
+                k = p.zero_cadence_decay_k if cadence_rpm == 0 else cadence_rpm * 8
                 held_torque = (held_torque * k) // (k | 1)
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
                 cad_eff = p.startup_cad_eff_floor if cadence_rpm <= 20 else cadence_rpm * 35
@@ -746,6 +757,10 @@ def measure_cutout_ms(cfg: dict) -> int:
             else:
                 ramped_q = target_q
             pas_assist_demand = ramped_q // 10
+            if filtered_torq == 0 and cadence_rpm == 0:
+                held_torque = 0
+                ramped_q = 0
+                pas_assist_demand = 0
 
         target_curr = (pas_assist_demand * 6000) >> 12
         diff_c = target_curr - cmd_curr_10ma
@@ -823,7 +838,8 @@ def evaluate_config(
 
     metrics = [run_trial_fast(p, tr) for tr in trials]
     stress_metrics = [run_trial_fast(p, tr) for tr in stress_trials] if stress_trials else []
-    cutout_ms = measure_cutout_ms(cfg)
+    cutout_ms = measure_cutout_ms(cfg, 750)
+    cutout_foot_ms = measure_cutout_ms(cfg, 805)
 
     first_ms = sorted(float(m.first_ms) for m in metrics)
     first_deg = sorted(m.first_deg for m in metrics)
@@ -902,6 +918,7 @@ def evaluate_config(
         "false_pct": 100.0 * false_cnt / max(1, len(safety_trials)),
         "engage_pct": 100.0 * sum(1 for m in metrics if m.engaged) / n,
         "cutout_ms": cutout_ms,
+        "cutout_foot_ms": cutout_foot_ms,
         "avg180_mean": statistics.fmean(avg180),
         "gt90_pct": gt90_pct,
         "gt135_pct": gt135_pct,
@@ -992,7 +1009,10 @@ def print_mc_report(
         f"({s_ev['std_false_cnt']} std + {s_ev['harsh_false_cnt']} harsh) | "
         f"Tuned {t_ev['false_pct']:5.2f}% ({t_ev['std_false_cnt']} std + {t_ev['harsh_false_cnt']} harsh)"
     )
-    print(f"  Stop-pedaling cutout (<0.5A) : Stock {s_ev['cutout_ms']:4d} ms  | Tuned {t_ev['cutout_ms']:4d} ms")
+    print(
+        f"  Stop-pedaling cutout (<0.5A) : Stock {s_ev['cutout_ms']:3d}ms off / {s_ev['cutout_foot_ms']:3d}ms rest | "
+        f"Tuned {t_ev['cutout_ms']:3d}ms off / {t_ev['cutout_foot_ms']:3d}ms rest"
+    )
 
     print("\n[4] Condition Breakdown (Usable Power Delay: mean deg / mean ms)")
     subsets = [
@@ -1453,7 +1473,7 @@ def simulate_scenario(
             if filtered_torq > held_torque:
                 held_torque = filtered_torq
             else:
-                k = 40 if cadence_rpm == 0 else cadence_rpm * 8
+                k = p.zero_cadence_decay_k if cadence_rpm == 0 else cadence_rpm * 8
                 held_torque = (held_torque * k) // (k | 1)
 
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
@@ -1475,6 +1495,10 @@ def simulate_scenario(
             else:
                 ramped_q = target_q
             pas_assist_demand = ramped_q // 10
+            if filtered_torq == 0 and cadence_rpm == 0:
+                held_torque = 0
+                ramped_q = 0
+                pas_assist_demand = 0
 
         target_curr_10ma = (pas_assist_demand * max_curr_10ma) >> 12
         diff_c = target_curr_10ma - cmd_curr_10ma

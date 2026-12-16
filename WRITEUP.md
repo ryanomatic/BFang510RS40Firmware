@@ -1,6 +1,6 @@
 # Why the Bafang M510RS Hesitates When You Pedal — and How We Fixed It
 
-> **TL;DR (Updated for v4 & 4Beta):** By reverse-engineering the stock M510RS firmware (`M510RSC4814F804002.4_G522_250W.bin`) and diagnosing the last torque-proportional bottleneck—an artificial `-12%` gain dip during the first `50 ms` of startup before cadence locks in—our **v4** build ([`build/M510RS_tuned.bin`](build/M510RS_tuned.bin)) cuts average first-assist by **82.4%** (`42.5° → 7.5°`), usable power (`50%` assist) by **71.8%** (`78.4° → 22.1°`), and **post-coast usable delay by 75.9% (`92.3° → 22.3°` / `125 ms`)**, drops quarter-pedal+ lag to **`0.9%`**, reduces jerk (`4.00 A → 3.50 A`), and keeps false triggers at **`0.00%` (`0/1000`)**. An optional **4Beta** build ([`build/M510RS_4Beta.bin`](build/M510RS_4Beta.bin)) adds a gate-only deadzone to push usable power down to **`20.5°` (`115.9 ms`, `0.6% >90°`)**.
+> **TL;DR (Updated for V4.1 Alpha & V4.1 Beta):** By reverse-engineering the stock M510RS firmware (`M510RSC4814F804002.4_G522_250W.bin`), fixing the `-12%` low-RPM startup gain dip, and tightening zero-cadence decay (`k = 40 → 4` @ `0x0800D916`), our **V4.1 Alpha** build ([`build/M510RS_v4.1_alpha.bin`](build/M510RS_v4.1_alpha.bin) / [`build/M510RS_tuned.bin`](build/M510RS_tuned.bin)) cuts average first-assist by **80.2%** (`43.8° → 8.7°`), usable power (`50%` assist) by **71.7%** (`78.9° → 22.4°`), and **post-coast usable delay by 75.7% (`92.9° → 22.6°` / `126 ms`)**, drops quarter-pedal+ lag to **`1.0%`**, lowers `p95` jerk to **`3.50 A`**, cuts stop-pedaling overrun to **`63 ms` foot-off / `91 ms` foot-resting**, and keeps false triggers at **`0.00%` (`0/1000`)**. **V4.1 Beta** ([`build/M510RS_v4.1_beta.bin`](build/M510RS_v4.1_beta.bin)) adds a gate-only deadzone for **`21.1°` (`118.0 ms`)** mean and **`0.8%` `>90°`**.
 
 ---
 
@@ -173,24 +173,26 @@ After v2 solved the major half-pedal hesitation, we inspected deeper firmware co
 
 ---
 
-## 9. Version 4 & 4Beta: Eliminating the Startup Gain Dip (`mc_optimized_pedal_v4` / `4Beta`)
+## 9. Version 4.1 Alpha & Beta: Startup Gain Fix + Fast Stop-Pedaling Cutout
 
-Examining why the `120°–150°` falling-edge crank positions accounted for most of v3's remaining excess lag revealed two purely torque-proportional refinements:
+Examining why the `120°–150°` falling-edge crank positions caused excess lag and why foot-resting stop-pedaling cutout lingered yielded three purely torque-proportional refinements:
 
-1. **Fix A (`startup_cad_eff_floor` @ `0x0800D9B2`, `700 → 800`, `+14%`) — Used in both v4 & 4Beta:** While `cadence_rpm <= 20` (the first `40–80 ms` before cadence locks in), stock multiplies pedal torque by `700 / 175 = 4.00`, whereas cruising at `65–75 RPM` multiplies by `4.45–4.77`. Changing `mov.w r0, #700` to `movw r0, #800` matches normal cruising gain from millisecond 1 while keeping output 100% proportional to pedal force, paired with slightly gentler `0.35 A/ms` current slew (`pas_ramp_up_raw = 350`, lowering `p95` jerk from `4.00 A → 3.50 A`).
-2. **Fix B (`gate_only_deadzone` @ `0x0800ED24`, `dz = 165 mV`) — Used only in 4Beta:** Turns the startup deadzone into a pure trigger gate (`raw_mv >= 915–932 mV` wakes assist) that subtracts `running_threshold_mv` (`760 mV`) immediately on tick #1 rather than subtracting the gate voltage. Slightly trades ultra-light initial feathering for an extra `~1.6°` faster wake-up.
+1. **Fix A (`startup_cad_eff_floor` @ `0x0800D9B2`, `700 → 800`, `+14%`) — V4.1 Alpha & Beta:** While `cadence_rpm <= 20` (the first `40–80 ms` before cadence locks in), stock multiplies pedal torque by `700 / 175 = 4.00`, whereas cruising at `65–75 RPM` multiplies by `4.45–4.77`. Setting `movw r0, #800` matches normal cruising gain from millisecond 1 while keeping output 100% proportional to pedal force, paired with smoother `0.35 A/ms` slew (`pas_ramp_up_raw = 350`, `3.50 A` jerk).
+2. **Fast Zero-Cadence Cutout (`zero_cadence_decay_k` @ `0x0800D916`, `40 → 4`) — V4.1 Alpha & Beta:** In real firmware (`0x0800DC24`), lifting your foot completely (`filtered_torque == 0` at `0 RPM`) already cuts power in **`63 ms`**. However, if you stop pedaling with a light foot resting on the pedal (`~805 mV`), `held_torque` decayed slowly (`40/41` per `10 ms`), keeping power above the `300 mV` override for `331 ms`. Patching that single 2-byte constant (`2822 → 0422`, `4/5 = -20%` per `10 ms`) drops foot-resting cutout to **`91 ms`** (`-73%`).
+3. **Fix B (`gate_only_deadzone` @ `0x0800ED24`, `dz = 165 mV`) — V4.1 Beta only:** Turns the startup deadzone into a pure trigger gate (`raw_mv >= 915–932 mV` wakes assist) that subtracts `running_threshold_mv` (`760 mV`) immediately on tick #1 rather than subtracting the gate voltage. Slightly trades ultra-light initial feathering for an extra `~1.3°` faster wake-up.
 
-| Metric (2k std + 1k stress + 1k safety) | Stock | v2 | v3 | **v4 (Natural, Fix A)** | **4Beta (Fix A+B)** | 0-Lag Floor |
-|---|---:|---:|---:|---:|---:|---:|
-| **First Assist (`>0.5 A`)** | `42.5°` (`213ms`) | `9.8°` (`86ms`) | `7.6°` (`62ms`) | **`7.5°` (`60.7 ms`)** | `7.1°` (`54.8 ms`) | — |
-| **Mean Usable Power (`50%`)** | `78.4°` (`332ms`) | `31.4°` (`170ms`) | `23.1°` (`127ms`) | **`22.1°` (`124.3 ms`)** | `20.5°` (`115.9 ms`) | `16.3°` (`88ms`) |
-| **Consistency (`StdDev`)** | `68.0°` | `30.8°` | `28.0°` | **`27.0°`** | `26.3°` | `24.4°` |
-| **Worst-Case (`p95`) Delay** | `159.9°` | `90.8°` | `78.5°` | **`76.5°` (`348 ms`)** | `74.4°` (`340 ms`) | `68.4°` |
-| **Quarter+ Lag (`>90°`)** | `30.6%` | `5.3%` | `1.6%` | **`0.9%`** | `0.6%` | `0.0%` |
-| **Post-Coast Mean (Std)** | `92.3°` (`375ms`) | `31.6°` (`170ms`) | `23.3°` (`127ms`) | **`22.3°` (`125 ms`)** | `20.6°` (`116 ms`) | — |
-| **Post-Coast Stress (1k)** | `108.3°` (`352ms`) | `37.0°` (`157ms`) | `29.2°` (`133ms`) | **`29.0°` (`132.5 ms`)** | `27.5°` (`126.9 ms`) | — |
-| **Smoothness (`p95` step)** | `2.32 A` | `3.01 A` | `4.00 A` | **`3.50 A`** | `3.50 A` | — |
-| **Hardened Safety (`1k`)** | `0/1000` | `3/1000` | `0/1000` | **`0/1000`** | **`0/1000`** | — |
+| Metric (2k std + 1k stress + 1k safety) | Stock | v3 | **V4.1 Alpha (Natural)** | **V4.1 Beta (Gate-Only)** | 0-Lag Floor |
+|---|---:|---:|---:|---:|---:|
+| **First Assist (`>0.5 A`)** | `43.8°` (`217ms`) | `7.6°` (`62ms`) | **`8.7°` (`65.5 ms`)** | `8.9°` (`62.2 ms`) | — |
+| **Mean Usable Power (`50%`)** | `78.9°` (`333ms`) | `23.1°` (`127ms`) | **`22.4°` (`125.1 ms`)** | `21.1°` (`118.0 ms`) | `16.3°` (`88ms`) |
+| **Consistency (`StdDev`)** | `68.3°` | `28.0°` | **`27.2°`** | `26.9°` | `24.4°` |
+| **Worst-Case (`p95`) Delay** | `163.4°` | `78.5°` | **`76.7°` (`349 ms`)** | `75.7°` (`344 ms`) | `68.4°` |
+| **Quarter+ Lag (`>90°`)** | `31.1%` | `1.6%` | **`1.0%`** | `0.8%` | `0.0%` |
+| **Post-Coast Mean (Std)** | `92.9°` (`377ms`) | `23.3°` (`127ms`) | **`22.6°` (`126 ms`)** | `21.2°` (`118 ms`) | — |
+| **Post-Coast Stress (1k)** | `108.4°` (`352ms`) | `29.2°` (`133ms`) | **`29.1°` (`132.9 ms`)** | `28.2°` (`128.8 ms`) | — |
+| **Smoothness (`p95` step)** | `2.32 A` | `4.00 A` | **`3.50 A`** | `3.50 A` | — |
+| **Cutout (Foot-Off / Foot-Rest)** | `60 / 60 ms` | `63 / 324 ms` | **`63 / 91 ms`** | **`63 / 91 ms`** | — |
+| **Hardened Safety (`1k`)** | `0/1000` | `0/1000` | **`0/1000`** | **`0/1000`** | — |
 
-- **Primary v4 Binary:** [`build/M510RS_tuned.bin`](build/M510RS_tuned.bin) — `154,904` bytes, `CRC16-XMODEM = 0xCB1B`, `SHA-256 = 1772a257824df1a3d5fdd8f5a8b16e24b2105ecead584a228378428645eae854` (from [`tuning/pedal_response.json`](tuning/pedal_response.json)).
-- **Experimental 4Beta Binary:** [`build/M510RS_4Beta.bin`](build/M510RS_4Beta.bin) — `154,904` bytes, `CRC16-XMODEM = 0xFED1`, `SHA-256 = 64a15b10abd10d25ee0b8cf6e4b6c5796d9d67d51d50a161383731f01d969729` (from [`tuning/pedal_response_4Beta.json`](tuning/pedal_response_4Beta.json)).
+- **V4.1 Alpha Binary:** [`build/M510RS_v4.1_alpha.bin`](build/M510RS_v4.1_alpha.bin) (also [`build/M510RS_tuned.bin`](build/M510RS_tuned.bin)) — `154,904` bytes, `CRC16-XMODEM = 0x63F0`, `SHA-256 = 3b1a15deb2210fbe38b8a5f577ecd0dc50db6b36e76f177ea7b5b8ae93867075` (from [`tuning/pedal_response.json`](tuning/pedal_response.json)).
+- **V4.1 Beta Binary:** [`build/M510RS_v4.1_beta.bin`](build/M510RS_v4.1_beta.bin) — `154,904` bytes, `CRC16-XMODEM = 0x563A`, `SHA-256 = 2b78da6e45f5641b9e8eb461b0bf84cb17784c85dff5564b8d0730e1dcb55410` (from [`tuning/pedal_response_v4_1_beta.json`](tuning/pedal_response_v4_1_beta.json)).

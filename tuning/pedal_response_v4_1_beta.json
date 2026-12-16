@@ -1,6 +1,6 @@
 {
-  "profile_name": "mc_optimized_pedal_4Beta",
-  "description": "4Beta experimental torque-proportional (Fix A + Fix B): gate_only_deadzone=true (dz=165 gate, measures from 760mV on tick #1) + startup_cad_eff_floor=800 + pas_ramp_up_raw=350 (3.50A jerk) with 0/1000 false triggers.",
+  "profile_name": "mc_optimized_pedal_v4_1_beta",
+  "description": "V4.1 Beta (Fix A + Fix B + fast stop-pedaling cutout): gate_only_deadzone=true (dz=165 gate, measures from 760mV on tick #1) + startup_cad_eff_floor=800 + zero_cadence_decay_k=4 (~91ms foot-resting cutout, 63ms foot-off) + 3.50A jerk.",
   "force_override_eeprom": true,
   "torque_sensor": {
     "zero_mv": 750,
@@ -16,7 +16,8 @@
     "start_torque_override_param": 30,
     "min_start_edges": 2,
     "start_torque_override_scale_mv": 10,
-    "startup_cad_eff_floor": 800
+    "startup_cad_eff_floor": 800,
+    "zero_cadence_decay_k": 4
   },
   "soft_start_ramp": {
     "min_ramp_ticks_10ms": 12,

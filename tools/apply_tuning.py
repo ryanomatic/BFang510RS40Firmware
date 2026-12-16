@@ -53,6 +53,7 @@ STOCK_BYTES = {
     0x0800D706: bytes.fromhex("0a29"),          # cmp r1, #0xa (runtime ramp floor=10)
     0x0800D9B2: bytes.fromhex("4ff42f70"),      # mov.w r0, #0x2bc (startup_cad_eff_floor=700)
     0x0800ED24: bytes.fromhex("aeeb00000104"),  # sub.w r0, lr, r0; lsls r1, r0, #0x10
+    0x0800D916: bytes.fromhex("2822"),          # moveq r2, #0x28 (zero_cadence_decay_k=40)
 }
 
 
@@ -153,6 +154,7 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
     min_start_edges = int(pas.get("min_start_edges", 2))
     ovr_scale = int(pas.get("start_torque_override_scale_mv", 50))
     cad_eff_floor = int(pas.get("startup_cad_eff_floor", 700))
+    k_zero = int(pas.get("zero_cadence_decay_k", 40))
 
     if not (0 <= zero_mv <= run_thresh_mv <= 3200):
         raise ValueError(f"Expected 0 <= zero_mv ({zero_mv}) <= running_threshold_mv ({run_thresh_mv}) <= 3200")
@@ -171,6 +173,8 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
         raise ValueError(f"pas_start.start_torque_override_scale_mv must be 1..255 (got {ovr_scale})")
     if not (350 <= cad_eff_floor <= 1200):
         raise ValueError(f"pas_start.startup_cad_eff_floor must be 350..1200 (got {cad_eff_floor})")
+    if not (2 <= k_zero <= 254 and k_zero % 2 == 0):
+        raise ValueError(f"pas_start.zero_cadence_decay_k must be an even integer in 2..254 (got {k_zero})")
     if rezero_en:
         if rezero_max_mv < zero_mv or rezero_max_mv > 3200:
             raise ValueError(f"dynamic_rezero_max_mv ({rezero_max_mv}) must be in [{zero_mv}..3200]")
@@ -358,6 +362,16 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
             }
         )
 
+    # Code patch 8 (v4.1): pas_assist_tick_10ms zero_cadence_decay_k @ 0x0800D916
+    if k_zero != 40:
+        patches.append(
+            {
+                "addr": "0x0800D916",
+                "hex": struct.pack("<H", 0x2200 | k_zero).hex(),
+                "note": f"pas_assist_tick_10ms zero-cadence held_torque decay k: 40 -> {k_zero}",
+            }
+        )
+
     return patches, summary_rows
 
 
@@ -438,6 +452,12 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
     else:
         if len(sub_ins) != 2 or sub_ins[0][1:] != ("sub.w", "r0, lr, r0") or sub_ins[1][1:] != ("lsls", "r1, r0, #0x10"):
             raise RuntimeError(f"Disassembly check failed at 0x0800ED24: {sub_ins}")
+
+    # Verify v4.1 (zero_cadence_decay_k @ 0x0800D914..0x0800D917)
+    k_zero = int(cfg["pas_start"].get("zero_cadence_decay_k", 40))
+    kz_ins = dis1(0x0800D914, 4)
+    if len(kz_ins) != 2 or kz_ins[0][1:] != ("it", "eq") or kz_ins[1][1:] != ("moveq", f"r2, {fmt_imm(k_zero)}"):
+        raise RuntimeError(f"Disassembly check failed at 0x0800D914: {kz_ins}")
 
     packed_pids = scan_descriptors(payload)
     for pid in (0x0163, 0x0164, 0x0166, 0x0083, 0x0167, 0x0168, 0x0169, 0x013E, *range(0x0084, 0x008D)):
