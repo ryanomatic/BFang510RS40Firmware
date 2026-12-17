@@ -209,6 +209,61 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
     for i, s_val in enumerate(sens_list):
         param_map.append((f"soft_start_ramp.start_sensitivity_lvl{i+1}", 0x0084 + i, s_val))
 
+    thr = cfg.get("throttle")
+    if thr is not None:
+        assist_mode = int(thr.get("assist_mode", 0))
+        if not (0 <= assist_mode <= 4):
+            raise ValueError(f"throttle.assist_mode must be in 0..4 (got {assist_mode})")
+        param_map.append(("throttle.assist_mode", 0x00BE, assist_mode))
+
+        if assist_mode in (2, 3, 4) and max_ramp <= min_ramp:
+            raise ValueError(
+                f"throttle.assist_mode={assist_mode} requires max_ramp_ticks_10ms ({max_ramp}) > "
+                f"min_ramp_ticks_10ms ({min_ramp}) for throttle_load_params @ 0x080192A6"
+            )
+
+        low_v = int(thr.get("low_fault_voltage_dv", 6))
+        start_v = int(thr.get("start_voltage_dv", 12))
+        full_v = int(thr.get("full_voltage_dv", 36))
+        high_v = int(thr.get("high_fault_voltage_dv", 47))
+        if assist_mode in (2, 3, 4) and not (low_v < start_v < full_v < high_v):
+            raise ValueError(
+                f"Throttle voltages must satisfy low ({low_v}) < start ({start_v}) < "
+                f"full ({full_v}) < high ({high_v}) for throttle_load_params @ 0x08019260"
+            )
+
+        if "low_fault_voltage_dv" in thr:
+            param_map.append(("throttle.low_fault_voltage_dv", 0x02B5, low_v))
+        if "start_voltage_dv" in thr:
+            param_map.append(("throttle.start_voltage_dv", 0x00CD, start_v))
+        if "full_voltage_dv" in thr:
+            param_map.append(("throttle.full_voltage_dv", 0x00CE, full_v))
+        if "high_fault_voltage_dv" in thr:
+            param_map.append(("throttle.high_fault_voltage_dv", 0x02B6, high_v))
+        if "min_start_speed_raw" in thr:
+            param_map.append(("throttle.min_start_speed_raw", 0x0059, int(thr["min_start_speed_raw"])))
+
+        if "ramp_sensitivity_by_level" in thr:
+            thr_sens = [int(x) for x in thr["ramp_sensitivity_by_level"]]
+            if len(thr_sens) != 9:
+                raise ValueError("throttle.ramp_sensitivity_by_level must have 9 entries (assist levels 1..9)")
+            for i, val in enumerate(thr_sens):
+                param_map.append((f"throttle.ramp_sensitivity_lvl{i+1}", 0x005B + i, val))
+
+        if "current_pct_by_level" in thr:
+            thr_cur = [int(x) for x in thr["current_pct_by_level"]]
+            if len(thr_cur) != 9:
+                raise ValueError("throttle.current_pct_by_level must have 9 entries (assist levels 1..9)")
+            for i, val in enumerate(thr_cur):
+                param_map.append((f"throttle.current_pct_lvl{i+1}", 0x0047 + i, val))
+
+        if "speed_pct_by_level" in thr:
+            thr_spd = [int(x) for x in thr["speed_pct_by_level"]]
+            if len(thr_spd) != 9:
+                raise ValueError("throttle.speed_pct_by_level must have 9 entries (assist levels 1..9)")
+            for i, val in enumerate(thr_spd):
+                param_map.append((f"throttle.speed_pct_lvl{i+1}", 0x0050 + i, val))
+
     for key_name, pid, new_val in param_map:
         recs = by_pid.get(pid, [])
         if len(recs) < 4:
@@ -460,13 +515,51 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
         raise RuntimeError(f"Disassembly check failed at 0x0800D914: {kz_ins}")
 
     packed_pids = scan_descriptors(payload)
-    for pid in (0x0163, 0x0164, 0x0166, 0x0083, 0x0167, 0x0168, 0x0169, 0x013E, *range(0x0084, 0x008D)):
+    check_pids = [0x0163, 0x0164, 0x0166, 0x0083, 0x0167, 0x0168, 0x0169, 0x013E, *range(0x0084, 0x008D)]
+    thr = cfg.get("throttle")
+    if thr is not None:
+        check_pids.append(0x00BE)
+        if "low_fault_voltage_dv" in thr:
+            check_pids.append(0x02B5)
+        if "start_voltage_dv" in thr:
+            check_pids.append(0x00CD)
+        if "full_voltage_dv" in thr:
+            check_pids.append(0x00CE)
+        if "high_fault_voltage_dv" in thr:
+            check_pids.append(0x02B6)
+        if "min_start_speed_raw" in thr:
+            check_pids.append(0x0059)
+        if "ramp_sensitivity_by_level" in thr:
+            check_pids.extend(range(0x005B, 0x0064))
+        if "current_pct_by_level" in thr:
+            check_pids.extend(range(0x0047, 0x0050))
+        if "speed_pct_by_level" in thr:
+            check_pids.extend(range(0x0050, 0x0059))
+
+    for pid in check_pids:
         for r in packed_pids.get(pid, []):
             if not (r["min"] <= r["default"] <= r["max"]):
                 raise RuntimeError(
                     f"Packed descriptor out of bounds for 0x{pid:04X} ({r['table']}): "
                     f"default={r['default']} not in [{r['min']}..{r['max']}]"
                 )
+
+    if thr is not None:
+        assist_mode = int(thr.get("assist_mode", 0))
+        if assist_mode in (2, 3, 4):
+            for r in packed_pids.get(0x00BE, []):
+                if r["default"] != assist_mode:
+                    raise RuntimeError(
+                        f"Packed pid=0x00BE ({r['table']}) expected {assist_mode}, got {r['default']}"
+                    )
+            min_r = {r["table"]: r["default"] for r in packed_pids.get(0x0167, [])}
+            max_r = {r["table"]: r["default"] for r in packed_pids.get(0x0168, [])}
+            for tbl_name, mx_v in max_r.items():
+                mn_v = min_r[tbl_name]
+                if mx_v <= mn_v:
+                    raise RuntimeError(
+                        f"Packed {tbl_name} max_ramp ({mx_v}) <= min_ramp ({mn_v}) violates throttle_load_params"
+                    )
 
     # Verify golden stock binary untouched
     with open(DEFAULT_BIN, "rb") as f:

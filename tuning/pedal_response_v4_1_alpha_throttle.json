@@ -1,0 +1,82 @@
+{
+  "profile_name": "mc_optimized_pedal_v4_1_alpha_throttle",
+  "description": "V4.1 Alpha (natural Fix A + fast 91ms/63ms stop-pedaling cutout) with analog 5V Hall thumb throttle enabled (pid=0x00BE=3). Uses max_ramp_ticks_10ms=82 (>12) so throttle_load_params @ 0x080192A6 passes validation while PAS sens=8 still computes the exact 12-tick (120ms) V4.1 Alpha ramp and throttle sens=7 gives a smooth 220ms soft start.",
+  "force_override_eeprom": true,
+  "torque_sensor": {
+    "zero_mv": 750,
+    "running_threshold_mv": 760,
+    "startup_deadzone_offset_mv": 115,
+    "dynamic_rezero_enabled": true,
+    "dynamic_rezero_max_mv": 767,
+    "iir_alpha": 14336,
+    "gate_only_deadzone": false
+  },
+  "pas_start": {
+    "start_degree_deg": 5,
+    "start_torque_override_param": 30,
+    "min_start_edges": 2,
+    "start_torque_override_scale_mv": 10,
+    "startup_cad_eff_floor": 800,
+    "zero_cadence_decay_k": 4
+  },
+  "soft_start_ramp": {
+    "min_ramp_ticks_10ms": 12,
+    "max_ramp_ticks_10ms": 82,
+    "ramp_down_ticks_10ms": 20,
+    "start_sensitivity_by_level": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "motor_current_slew": {
+    "pas_ramp_up_raw": 350
+  },
+  "throttle": {
+    "assist_mode": 3,
+    "start_voltage_dv": 12,
+    "full_voltage_dv": 36,
+    "low_fault_voltage_dv": 6,
+    "high_fault_voltage_dv": 47,
+    "min_start_speed_raw": 0,
+    "ramp_sensitivity_by_level": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "current_pct_by_level": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "speed_pct_by_level": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ]
+  }
+}
