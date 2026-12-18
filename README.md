@@ -2,6 +2,9 @@
 
 Workspace for reverse-engineering, labeling, tuning, and rebuilding `M510RSC4814F804002.4_G522_250W.bin`.
 
+## Download Firmware
+Ready-built versions, what each one does, and flashing warnings: **[`firmware/`](firmware/README.md)**.
+
 ## Firmware Summary
 - **Target MCU**: GigaDevice **GD32F303** (ARM Cortex-M4, Thumb-2 little-endian, STM32F103-compatible peripheral map, soft-float EABI)
 - **Compiler / Runtime**: Keil MDK / ARMCC (`__main`, `__scatterload`, `__decompress1`, `Region$$Table`)
@@ -17,6 +20,7 @@ Workspace for reverse-engineering, labeling, tuning, and rebuilding `M510RSC4814
 
 ## Directory Layout
 - `M510RSC4814F804002.4_G522_250W.bin` — Original untouched firmware binary
+- `firmware/` — Prebuilt firmware versions, with a README and checksums
 - `symbols.json` — Editable symbol database (`functions`, `globals`, `tables`)
 - `tools/unpack.py` — Unpacks header, payload, `Region$$Table`, and decompresses `.data` (`__decompress1`)
 - `tools/analyze.py` — Discovers functions, resolves `MOVW/MOVT` & literal pools, maps GD32F303 peripherals, writes `symbols.json` & `analysis/`
