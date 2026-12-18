@@ -36,3 +36,19 @@ Halving the polling period to 5 ms saves 2.5 ms average waiting for uniformly di
 The stock initializer recompresses to 368 bytes in a 360-byte slot. Previously both relocated data and appended code started at 0x080304F8. The combined self-test now places code at 0x08030668 and checks initializer integrity. Fixed SRAM size is enforced. Generic raw manifests remain privileged edits and can change arbitrary bytes.
 
 The tuning verifier accepted a CRC-correct throttle v2 descriptor changed from 6000 to 2500. Now it checks every byte against stock plus the requested edits before replacing the output. This checks packaging, while the four release fixtures also guard against changes to patch generation. Simulator reports now distinguish time from angle reduction and skip empty condition groups.
+
+## Experimental consistency profile
+
+Run python tools/compare_levels.py for identical pedal inputs at levels 1 through 9. Each level replays 300 starts (seed 73). The range is the slowest level mean minus the fastest level mean. Synthetic non-pedaling trials use the existing level 6 model (seed 1073). No hardware tests have been performed.
+
+| Profile | First assist range | Half peak range | False triggers / 5000 |
+|---|---:|---:|---:|
+| Alpha | 15.98 ms | 34.49 ms | 6 |
+| Beta | 0.57 ms | 36.41 ms | 0 |
+| Experimental | 0.45 ms | 36.70 ms | 0 |
+
+The experimental profile in tuning/consistency_experimental.json uses Beta's 165 mV gate and increases filter alpha from 14336 to 14848. Most of the gain comes from Beta's gate. Less smoothing may increase sensitivity to noise. Alpha with just the filter change produced seven false triggers and was rejected. The six Alpha triggers each included two simulated jitter edges. Verify sensor noise and cadence decoding on a restrained bench before considering deployment.
+
+On 1000 mixed starts (seed 42), experimental first assist averaged 60.2 ms with p95 250 ms. Half peak averaged 114.2 ms with p95 342 ms. Cutout remained 63/91 ms and the p95 current step remained 3.50 A. First assist at p95 regressed by 15 ms versus Alpha. Half peak varies with the level-specific current target. Do not interpret the first assist range as a measure of all start-to-start variability or of switching levels while riding.
+
+No scheduler, current limit, throttle or release binary changes. The profile is for bench evaluation only.
