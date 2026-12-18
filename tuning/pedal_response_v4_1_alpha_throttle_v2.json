@@ -1,0 +1,85 @@
+{
+  "profile_name": "mc_optimized_pedal_v4_1_alpha_throttle_v2",
+  "description": "V4.1 Alpha + throttle v2: throttle speed limiter kept in stock mode (pid=0x00CF=1) but its ceiling raised to 60 km/h (pid=0x005A=6000) to remove the ~13-18 mph cap; torque-mode throttle (pid=0x0183=0), 3.20V full-scale, level-scaled throttle current [30..100]%.",
+  "force_override_eeprom": true,
+  "torque_sensor": {
+    "zero_mv": 750,
+    "running_threshold_mv": 760,
+    "startup_deadzone_offset_mv": 115,
+    "dynamic_rezero_enabled": true,
+    "dynamic_rezero_max_mv": 767,
+    "iir_alpha": 14336,
+    "gate_only_deadzone": false
+  },
+  "pas_start": {
+    "start_degree_deg": 5,
+    "start_torque_override_param": 30,
+    "min_start_edges": 2,
+    "start_torque_override_scale_mv": 10,
+    "startup_cad_eff_floor": 800,
+    "zero_cadence_decay_k": 4
+  },
+  "soft_start_ramp": {
+    "min_ramp_ticks_10ms": 12,
+    "max_ramp_ticks_10ms": 82,
+    "ramp_down_ticks_10ms": 20,
+    "start_sensitivity_by_level": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "motor_current_slew": {
+    "pas_ramp_up_raw": 350
+  },
+  "throttle": {
+    "assist_mode": 3,
+    "start_voltage_dv": 12,
+    "full_voltage_dv": 32,
+    "low_fault_voltage_dv": 6,
+    "high_fault_voltage_dv": 47,
+    "min_start_speed_raw": 0,
+    "speed_limit_enabled": true,
+    "voltage_mode_enabled": false,
+    "ramp_sensitivity_by_level": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "current_pct_by_level": [
+      30,
+      40,
+      50,
+      60,
+      70,
+      78,
+      85,
+      92,
+      100
+    ],
+    "speed_pct_by_level": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "max_speed_raw": 6000
+  }
+}

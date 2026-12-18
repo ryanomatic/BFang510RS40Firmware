@@ -242,6 +242,12 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
             param_map.append(("throttle.high_fault_voltage_dv", 0x02B6, high_v))
         if "min_start_speed_raw" in thr:
             param_map.append(("throttle.min_start_speed_raw", 0x0059, int(thr["min_start_speed_raw"])))
+        if "speed_limit_enabled" in thr:
+            param_map.append(("throttle.speed_limit_enabled", 0x00CF, int(bool(thr["speed_limit_enabled"]))))
+        if "max_speed_raw" in thr:
+            param_map.append(("throttle.max_speed_raw", 0x005A, int(thr["max_speed_raw"])))
+        if "voltage_mode_enabled" in thr:
+            param_map.append(("throttle.voltage_mode_enabled", 0x0183, int(bool(thr["voltage_mode_enabled"]))))
 
         if "ramp_sensitivity_by_level" in thr:
             thr_sens = [int(x) for x in thr["ramp_sensitivity_by_level"]]
@@ -529,6 +535,12 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
             check_pids.append(0x02B6)
         if "min_start_speed_raw" in thr:
             check_pids.append(0x0059)
+        if "speed_limit_enabled" in thr:
+            check_pids.append(0x00CF)
+        if "max_speed_raw" in thr:
+            check_pids.append(0x005A)
+        if "voltage_mode_enabled" in thr:
+            check_pids.append(0x0183)
         if "ramp_sensitivity_by_level" in thr:
             check_pids.extend(range(0x005B, 0x0064))
         if "current_pct_by_level" in thr:
@@ -559,6 +571,19 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
                 if mx_v <= mn_v:
                     raise RuntimeError(
                         f"Packed {tbl_name} max_ramp ({mx_v}) <= min_ramp ({mn_v}) violates throttle_load_params"
+                    )
+        expected_thr_scalars = []
+        if "speed_limit_enabled" in thr:
+            expected_thr_scalars.append((0x00CF, int(bool(thr["speed_limit_enabled"]))))
+        if "voltage_mode_enabled" in thr:
+            expected_thr_scalars.append((0x0183, int(bool(thr["voltage_mode_enabled"]))))
+        if "full_voltage_dv" in thr:
+            expected_thr_scalars.append((0x00CE, int(thr["full_voltage_dv"])))
+        for exp_pid, exp_val in expected_thr_scalars:
+            for r in packed_pids.get(exp_pid, []):
+                if r["default"] != exp_val:
+                    raise RuntimeError(
+                        f"Packed pid=0x{exp_pid:04X} ({r['table']}) expected {exp_val}, got {r['default']}"
                     )
 
     # Verify golden stock binary untouched

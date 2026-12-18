@@ -1,6 +1,6 @@
 {
   "profile_name": "mc_optimized_pedal_v4_1_alpha_throttle",
-  "description": "V4.1 Alpha (natural Fix A + fast 91ms/63ms stop-pedaling cutout) with analog 5V Hall thumb throttle enabled (pid=0x00BE=3). Uses max_ramp_ticks_10ms=82 (>12) so throttle_load_params @ 0x080192A6 passes validation while PAS sens=8 still computes the exact 12-tick (120ms) V4.1 Alpha ramp and throttle sens=7 gives a smooth 220ms soft start.",
+  "description": "V4.1 Alpha (natural Fix A + fast 91ms/63ms stop-pedaling cutout) with analog 5V Hall thumb throttle enabled (pid=0x00BE=3): unlimited throttle speed (pid=0x00CF=0), full 14A torque-mode throttle at 100% FOC voltage (pid=0x0183=0), 3.20V full-scale calibration (pid=0x00CE=32), and assist-level-scaled throttle current [30..100]%. Uses max_ramp_ticks_10ms=82 (>12) so throttle_load_params @ 0x080192A6 passes validation while PAS sens=8 still computes the exact 12-tick (120ms) V4.1 Alpha ramp and throttle sens=7 gives a smooth 220ms soft start.",
   "force_override_eeprom": true,
   "torque_sensor": {
     "zero_mv": 750,
@@ -41,10 +41,12 @@
   "throttle": {
     "assist_mode": 3,
     "start_voltage_dv": 12,
-    "full_voltage_dv": 36,
+    "full_voltage_dv": 32,
     "low_fault_voltage_dv": 6,
     "high_fault_voltage_dv": 47,
     "min_start_speed_raw": 0,
+    "speed_limit_enabled": false,
+    "voltage_mode_enabled": false,
     "ramp_sensitivity_by_level": [
       7,
       7,
@@ -57,14 +59,14 @@
       7
     ],
     "current_pct_by_level": [
-      100,
-      100,
-      100,
-      100,
-      100,
-      100,
-      100,
-      100,
+      30,
+      40,
+      50,
+      60,
+      70,
+      78,
+      85,
+      92,
       100
     ],
     "speed_pct_by_level": [
