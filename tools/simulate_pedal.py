@@ -443,7 +443,7 @@ def _extract_params(cfg: dict) -> ExtractedParams:
     )
 
 
-def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
+def run_trial_fast(p: ExtractedParams, trial: TrialSpec, *, period_ms: int = 10, trace=None) -> FastMetrics:
     dyn_zero_mv = p.zero_mv if not p.rezero_en else max(p.zero_mv, min(trial.post_coast_foot_mv, p.rezero_max_mv))
     ramp_up_step_q = p.ramp_up_by_level[trial.level - 1]
     ramp_down_step_q = p.ramp_down_step_q
@@ -452,6 +452,14 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
     curr_slew_dn = 50
     max_curr_10ma = 6000
     iir_alpha = p.iir_alpha
+
+    if period_ms not in (5, 10):
+        raise ValueError("Expected a 5 or 10 ms pedal period")
+    if period_ms == 5:
+        # Approximate the same time constants over two half steps.
+        iir_alpha = round(16384 * (1 - math.sqrt(1 - iir_alpha / 16384)))
+        ramp_up_step_q //= 2
+        ramp_down_step_q = -((-ramp_down_step_q) // 2)
 
     prev_dir = 0
     forward_edges = 0
@@ -524,8 +532,8 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
             cadence_rpm = 0
             cad_acc = 0
 
-        # 2) Torque + PAS Assist @ 10ms
-        if (t + sched_phase) % 10 == 0:
+        # 2) Torque and PAS (5 ms is a model-only experiment)
+        if (t + sched_phase) % period_ms == 0:
             thresh_mv = (dyn_zero_mv + p.startup_off_mv) if pas_assist_demand == 0 else p.run_thresh_mv
             if raw_mv <= thresh_mv:
                 torq_acc = 0
@@ -538,7 +546,10 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
                 held_torque = filtered_torq
             else:
                 k = p.zero_cadence_decay_k if cadence_rpm == 0 else cadence_rpm * 8
-                held_torque = (held_torque * k) // (k | 1)
+                if period_ms == 5:
+                    held_torque = int(held_torque * math.sqrt(k / (k | 1)))
+                else:
+                    held_torque = (held_torque * k) // (k | 1)
 
             if (forward_edges >= p.start_edges or held_torque >= p.start_torque_override) and held_torque > 0:
                 cad_eff = p.startup_cad_eff_floor if cadence_rpm <= 20 else cadence_rpm * 35
@@ -564,6 +575,7 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
                 ramped_q = 0
                 pas_assist_demand = 0
 
+        if (t + sched_phase) % 10 == 0:
             jerk = cmd_curr_10ma - prev_10ms_curr
             if jerk > max_jerk:
                 max_jerk = jerk
@@ -582,6 +594,9 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec) -> FastMetrics:
         curr_trace[t] = cmd_curr_10ma
         if cmd_curr_10ma > peak_curr:
             peak_curr = cmd_curr_10ma
+        if trace is not None:
+            trace.writerow([t, raw_mv, filtered_torq, held_torque, forward_edges,
+                            cadence_rpm, target_curr_10ma, cmd_curr_10ma])
         if first_ms < 0 and cmd_curr_10ma >= 50:
             first_ms = t
             first_deg = angle_deg
