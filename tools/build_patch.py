@@ -14,7 +14,7 @@ import tempfile
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB, CS_MODE_MCLASS
 from elftools.elf.elffile import ELFFile
 
-from pack import repack
+from pack import DATA_ORIG_SLOT_SIZE, REGION_TABLE_VA, prepare_data, repack
 from unpack import EXTRACTED_DIR, FLASH_BASE, crc16_xmodem
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -193,9 +193,12 @@ def build_from_sources(
     with open(payload_path, "rb") as f:
         payload_len = len(f.read())
 
-    # Place appended patch code right after existing payload (4-byte aligned).
-    # Note: if data_bin expands past original 360B slot, leave 0x400 margin or pack data first.
+    # Link after both the payload and any relocated SRAM initializer.
     patch_base_va = FLASH_BASE + ((payload_len + 3) & ~3)
+    if data_bin:
+        size = len(prepare_data(data_bin))
+        if size > DATA_ORIG_SLOT_SIZE:
+            patch_base_va += size
     patch_elf = os.path.join(BUILD_DIR, "patch.elf")
     code_blob, defined_syms = compile_and_link(
         c_files, patch_base_va, symbols_ld, patch_elf, [SRC_DIR]
@@ -262,6 +265,7 @@ uint32_t test_hook_fn(void) {
         tramp_insns = list(md.disasm(final_bin[tramp_off : tramp_off + 4], 0x0801ABD4))
         assert len(tramp_insns) == 1 and tramp_insns[0].mnemonic == "b.w"
         hook_va = defined_syms["test_hook_fn"] & ~1
+        assert int(tramp_insns[0].op_str.lstrip("#"), 0) == hook_va
         hook_off = 0x20 + (hook_va - FLASH_BASE)
         hook_insns = list(md.disasm(final_bin[hook_off : hook_off + 32], hook_va))
         print(f"  Verified trampoline: 0x{tramp_insns[0].address:08X} {tramp_insns[0].mnemonic} {tramp_insns[0].op_str}")
@@ -269,6 +273,14 @@ uint32_t test_hook_fn(void) {
             print(f"  Verified hook insn:  0x{ins.address:08X} {ins.mnemonic} {ins.op_str}")
             if ins.mnemonic == "pop" or ins.mnemonic == "bx":
                 break
+        # Rebuild with the initializer that currently overflows its original slot.
+        data_path = os.path.join(EXTRACTED_DIR, "sram_data_init.bin")
+        combined, _, code_va = build_from_sources([test_c], hooks, out_bin, data_bin=data_path)
+        payload = combined[0x20:]
+        src = struct.unpack_from("<I", payload, REGION_TABLE_VA - FLASH_BASE)[0]
+        compressed = prepare_data(data_path)
+        assert src + len(compressed) <= code_va
+        assert payload[src - FLASH_BASE:src - FLASH_BASE + len(compressed)] == compressed
         print(f"[PASS] build_patch self-test passed! (CRC16=0x{comp_crc:04X}, total={len(final_bin)}B)")
 
 

@@ -9,6 +9,7 @@ Supports:
 """
 
 import argparse
+from pathlib import Path
 import hashlib
 import json
 import os
@@ -127,6 +128,16 @@ def compress_keil_lz77(raw: bytes) -> bytes:
     return bytes(out)
 
 
+def prepare_data(path: str) -> bytes:
+    raw = Path(path).read_bytes()
+    if len(raw) != 0x10A8:
+        raise ValueError("Expected 4264 bytes of initialized SRAM for the fixed BSS layout")
+    comp = compress_keil_lz77(raw)
+    if decompress_keil_lz77(comp, len(raw))[0] != raw:
+        raise RuntimeError("Keil LZ77 round-trip verification failed")
+    return comp + bytes(-len(comp) % 4)
+
+
 def apply_patch_manifest(payload: bytearray, patch_json_path: str) -> None:
     with open(patch_json_path, "r", encoding="utf-8") as f:
         patches = json.load(f)
@@ -169,13 +180,7 @@ def repack(
 
     # Optional: recompress modified sram_data_init.bin
     if data_bin_path:
-        with open(data_bin_path, "rb") as f:
-            raw_data = f.read()
-        comp = compress_keil_lz77(raw_data)
-        dec_check, _ = decompress_keil_lz77(comp, len(raw_data))
-        if dec_check != raw_data:
-            raise RuntimeError("Internal error: Keil LZ77 round-trip verification failed!")
-        comp_padded = comp + (b"\x00" * ((4 - len(comp) % 4) % 4))
+        comp_padded = prepare_data(data_bin_path)
         slot_off = DATA_SRC_VA - FLASH_BASE
         rt_off = REGION_TABLE_VA - FLASH_BASE
         if len(comp_padded) <= DATA_ORIG_SLOT_SIZE:
@@ -183,10 +188,10 @@ def repack(
             payload[slot_off : slot_off + DATA_ORIG_SLOT_SIZE] = comp_padded + b"\x00" * (
                 DATA_ORIG_SLOT_SIZE - len(comp_padded)
             )
-            # Update uncompressed size in Region$$Table entry 0 in case it changed
-            struct.pack_into("<I", payload, rt_off + 8, len(raw_data))
+            struct.pack_into("<I", payload, rt_off, DATA_SRC_VA)
+            struct.pack_into("<I", payload, rt_off + 8, 0x10A8)
             print(
-                f"  Recompressed .data into original slot: {len(comp)}/{DATA_ORIG_SLOT_SIZE} bytes"
+                f"  Recompressed .data into original slot: {len(comp_padded)}/{DATA_ORIG_SLOT_SIZE} bytes"
             )
         else:
             # Append new compressed .data at end of payload and point Region$$Table[0].src to it
@@ -195,19 +200,27 @@ def repack(
             new_va = FLASH_BASE + len(payload)
             payload.extend(comp_padded)
             struct.pack_into("<I", payload, rt_off + 0, new_va)
-            struct.pack_into("<I", payload, rt_off + 8, len(raw_data))
+            struct.pack_into("<I", payload, rt_off + 8, 0x10A8)
             print(
-                f"  Recompressed .data ({len(comp)}B > {DATA_ORIG_SLOT_SIZE}B) relocated to 0x{new_va:08X}"
+                f"  Recompressed .data ({len(comp_padded)}B > {DATA_ORIG_SLOT_SIZE}B) relocated to 0x{new_va:08X}"
             )
 
     if patch_json_path:
         apply_patch_manifest(payload, patch_json_path)
 
+    used = []
+    if data_bin_path:
+        start = slot_off if len(comp_padded) <= DATA_ORIG_SLOT_SIZE else new_va - FLASH_BASE
+        used.append((start, start + len(comp_padded)))
     if extra_code_blobs:
         for va, blob in extra_code_blobs:
             off = va - FLASH_BASE
             if off < 0:
                 raise ValueError(f"Code blob VA 0x{va:08X} < FLASH_BASE")
+            end = off + len(blob)
+            if any(off < hi and end > lo for lo, hi in used):
+                raise ValueError(f"Overlapping code or data at 0x{va:08X}")
+            used.append((off, end))
             if off + len(blob) > len(payload):
                 payload.extend(b"\xFF" * (off + len(blob) - len(payload)))
             payload[off : off + len(blob)] = blob

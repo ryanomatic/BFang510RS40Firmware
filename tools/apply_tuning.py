@@ -11,6 +11,8 @@ byte and disassembled instruction in the output binary.
 from __future__ import annotations
 
 import argparse
+import tempfile
+from pathlib import Path
 import hashlib
 import json
 import os
@@ -588,9 +590,28 @@ def verify_packed_binary(cfg: dict, bin_bytes: bytes, stock_len: int) -> None:
 
     # Verify golden stock binary untouched
     with open(DEFAULT_BIN, "rb") as f:
-        sha = hashlib.sha256(f.read()).hexdigest()
+        stock = f.read()
+        sha = hashlib.sha256(stock).hexdigest()
     if sha != STOCK_SHA256:
         raise RuntimeError(f"Golden binary SHA-256 changed! {sha}")
+
+    # Reconstruct independently of the on-disk manifest, including EEPROM flags.
+    expected = bytearray(stock)
+    patches, _ = build_patches(cfg, stock[HEADER_SIZE:])
+    for patch in patches:
+        offset = HEADER_SIZE + int(patch["addr"], 16) - FLASH_BASE
+        if "hex" in patch:
+            data = bytes.fromhex(patch["hex"])
+        elif "u16" in patch:
+            data = struct.pack("<H", patch["u16"])
+        else:
+            data = bytes([patch["u8"]])
+        expected[offset:offset + len(data)] = data
+    struct.pack_into(">H", expected, 0x10, calc_crc)
+    if expected != bin_bytes:
+        mismatch = next(i for i, (a, b) in enumerate(zip(expected, bin_bytes)) if a != b)
+        raise RuntimeError(f"Unexpected firmware byte at file offset {mismatch:#x}")
+
 
 
 def main() -> None:
@@ -612,6 +633,11 @@ def main() -> None:
     with open(payload_path, "rb") as f:
         payload = f.read()
 
+    if hashlib.sha256(Path(header_path).read_bytes() + payload).hexdigest() != STOCK_SHA256:
+        raise ValueError("Extracted firmware differs from expected stock image")
+    paths = [Path(x).resolve() for x in (args.out, args.manifest, args.config, header_path, payload_path, DEFAULT_BIN)]
+    if any(path in paths[i+1:] for i, path in enumerate(paths[:2])):
+        raise ValueError("Output and manifest must be distinct from each other and inputs")
     stock_len = HEADER_SIZE + len(payload)
     patches, summary_rows = build_patches(cfg, payload)
 
@@ -631,8 +657,14 @@ def main() -> None:
         if "hex" in p:
             print(f"  {p['addr']}: {p['hex']:10s} ({p['note']})")
 
-    out_bytes = repack(header_path, payload_path, args.out, patch_json_path=args.manifest)
-    verify_packed_binary(cfg, out_bytes, stock_len)
+    output = Path(args.out)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / output.name
+        out_bytes = repack(header_path, payload_path, str(staged), patch_json_path=args.manifest)
+        verify_packed_binary(cfg, out_bytes, stock_len)
+        os.replace(staged, output)
+    print(f"Published {output}")
     out_sha = hashlib.sha256(out_bytes).hexdigest()
     print(f"Verified disassembly, descriptor bounds, CRC16-XMODEM, and golden stock backup.")
     print(f"Output SHA-256: {out_sha}")

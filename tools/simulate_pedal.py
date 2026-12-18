@@ -982,15 +982,15 @@ def print_mc_report(
             return "  n/a"
         return f"{((b - a) / a) * 100.0:+5.1f}%"
 
-    print("\n[1] First Assist Detection (>0.5A)")
-    print(f"  Mean   : Stock {s_ev['mean_first_ms']:6.1f} ms ({s_ev['mean_first_deg']:5.1f} deg) | Tuned {t_ev['mean_first_ms']:6.1f} ms ({t_ev['mean_first_deg']:5.1f} deg)  [{pct_red(s_ev['mean_first_deg'], t_ev['mean_first_deg'])}]")
+    print("\n[1] First Assist Detection (>=0.5A)")
+    print(f"  Mean   : Stock {s_ev['mean_first_ms']:6.1f} ms ({s_ev['mean_first_deg']:5.1f} deg) | Tuned {t_ev['mean_first_ms']:6.1f} ms ({t_ev['mean_first_deg']:5.1f} deg)  [time {pct_red(s_ev['mean_first_ms'], t_ev['mean_first_ms'])}, angle {pct_red(s_ev['mean_first_deg'], t_ev['mean_first_deg'])}]")
     print(f"  p50    : Stock {percentile(s_ev['first_ms'],50):6.1f} ms ({s_ev['p50_first_deg']:5.1f} deg) | Tuned {percentile(t_ev['first_ms'],50):6.1f} ms ({t_ev['p50_first_deg']:5.1f} deg)")
     print(f"  p90    : Stock {percentile(s_ev['first_ms'],90):6.1f} ms ({s_ev['p90_first_deg']:5.1f} deg) | Tuned {percentile(t_ev['first_ms'],90):6.1f} ms ({t_ev['p90_first_deg']:5.1f} deg)")
     print(f"  p95    : Stock {percentile(s_ev['first_ms'],95):6.1f} ms ({s_ev['p95_first_deg']:5.1f} deg) | Tuned {percentile(t_ev['first_ms'],95):6.1f} ms ({t_ev['p95_first_deg']:5.1f} deg)")
     print(f"  StdDev : Stock {statistics.pstdev(s_ev['first_ms']):6.1f} ms ({s_ev['std_first_deg']:5.1f} deg) | Tuned {statistics.pstdev(t_ev['first_ms']):6.1f} ms ({t_ev['std_first_deg']:5.1f} deg)")
 
-    print("\n[2] Usable Power (50% of steady assist)")
-    print(f"  Mean   : Stock {s_ev['mean_t50_ms']:6.1f} ms ({s_ev['mean_d50_deg']:5.1f} deg) | Tuned {t_ev['mean_t50_ms']:6.1f} ms ({t_ev['mean_d50_deg']:5.1f} deg)  [{pct_red(s_ev['mean_d50_deg'], t_ev['mean_d50_deg'])}]")
+    print("\n[2] Usable Power (half of trial peak current rounded down to 10 mA, minimum 1 A)")
+    print(f"  Mean   : Stock {s_ev['mean_t50_ms']:6.1f} ms ({s_ev['mean_d50_deg']:5.1f} deg) | Tuned {t_ev['mean_t50_ms']:6.1f} ms ({t_ev['mean_d50_deg']:5.1f} deg)  [time {pct_red(s_ev['mean_t50_ms'], t_ev['mean_t50_ms'])}, angle {pct_red(s_ev['mean_d50_deg'], t_ev['mean_d50_deg'])}]")
     print(f"  p50    : Stock {percentile(s_ev['t50_ms'],50):6.1f} ms ({s_ev['p50_d50_deg']:5.1f} deg) | Tuned {percentile(t_ev['t50_ms'],50):6.1f} ms ({t_ev['p50_d50_deg']:5.1f} deg)")
     print(f"  p90    : Stock {percentile(s_ev['t50_ms'],90):6.1f} ms ({s_ev['p90_d50_deg']:5.1f} deg) | Tuned {percentile(t_ev['t50_ms'],90):6.1f} ms ({t_ev['p90_d50_deg']:5.1f} deg)")
     print(f"  p95    : Stock {percentile(s_ev['t50_ms'],95):6.1f} ms ({s_ev['p95_d50_deg']:5.1f} deg) | Tuned {percentile(t_ev['t50_ms'],95):6.1f} ms ({t_ev['p95_d50_deg']:5.1f} deg)")
@@ -1025,16 +1025,18 @@ def print_mc_report(
         ("Sweet-spot (45-135 deg)", [i for i, tr in enumerate(trials) if 45.0 <= tr.start_phase_deg <= 135.0]),
     ]
     for name, idxs in subsets:
+        if not idxs:
+            continue
         sm = [s_ev["metrics"][i] for i in idxs]
         tm = [t_ev["metrics"][i] for i in idxs]
         sd = statistics.fmean(m.d50_deg for m in sm)
         sms = statistics.fmean(m.t50_ms for m in sm)
         td = statistics.fmean(m.d50_deg for m in tm)
         tms = statistics.fmean(m.t50_ms for m in tm)
-        print(f"  {name:28s} (n={len(idxs):4d}): Stock {sd:5.1f}d ({sms:5.0f}ms) -> Tuned {td:5.1f}d ({tms:5.0f}ms) [{pct_red(sd, td)}]")
+        print(f"  {name:28s} (n={len(idxs):4d}): Stock {sd:5.1f}d ({sms:5.0f}ms) -> Tuned {td:5.1f}d ({tms:5.0f}ms) [time {pct_red(sms, tms)}, angle {pct_red(sd, td)}]")
 
     print(f"\n[5] Post-Coast Stress Suite ({len(stress_trials)} trials w/ freehub slack & back-twitch)")
-    print(f"  Mean   : Stock {s_ev['stress_pc_mean_t50_ms']:6.1f} ms ({s_ev['stress_pc_mean_d50_deg']:5.1f} deg) | Tuned {t_ev['stress_pc_mean_t50_ms']:6.1f} ms ({t_ev['stress_pc_mean_d50_deg']:5.1f} deg) [{pct_red(s_ev['stress_pc_mean_d50_deg'], t_ev['stress_pc_mean_d50_deg'])}]")
+    print(f"  Mean   : Stock {s_ev['stress_pc_mean_t50_ms']:6.1f} ms ({s_ev['stress_pc_mean_d50_deg']:5.1f} deg) | Tuned {t_ev['stress_pc_mean_t50_ms']:6.1f} ms ({t_ev['stress_pc_mean_d50_deg']:5.1f} deg) [time {pct_red(s_ev['stress_pc_mean_t50_ms'], t_ev['stress_pc_mean_t50_ms'])}, angle {pct_red(s_ev['stress_pc_mean_d50_deg'], t_ev['stress_pc_mean_d50_deg'])}]")
     print(f"  StdDev : Stock {s_ev['stress_pc_std_d50_deg']:5.1f} deg | Tuned {t_ev['stress_pc_std_d50_deg']:5.1f} deg [{pct_red(s_ev['stress_pc_std_d50_deg'], t_ev['stress_pc_std_d50_deg'])}]")
     print(f"  p95    : Stock {s_ev['stress_pc_p95_d50_deg']:5.1f} deg | Tuned {t_ev['stress_pc_p95_d50_deg']:5.1f} deg")
     print(f"  >90d   : Stock {s_ev['stress_pc_gt90_pct']:5.1f}%    | Tuned {t_ev['stress_pc_gt90_pct']:5.1f}%")
@@ -1641,7 +1643,7 @@ def main() -> None:
         s_res = simulate_scenario(stock_cfg, label="Stock", **kw)
         t_res = simulate_scenario(tuned_cfg, label="Tuned", **kw)
         print(f"\n{title}")
-        print(f"  First >0.5A : Stock={fmt_pt(s_res.first_power_ms, s_res.first_power_deg)} | Tuned={fmt_pt(t_res.first_power_ms, t_res.first_power_deg)}")
+        print(f"  First >=0.5A : Stock={fmt_pt(s_res.first_power_ms, s_res.first_power_deg)} | Tuned={fmt_pt(t_res.first_power_ms, t_res.first_power_deg)}")
         print(f"  25% Power   : Stock={fmt_pt(s_res.t25_ms, s_res.d25_deg)} | Tuned={fmt_pt(t_res.t25_ms, t_res.d25_deg)}")
         print(f"  75% Power   : Stock={fmt_pt(s_res.t75_ms, s_res.d75_deg)} | Tuned={fmt_pt(t_res.t75_ms, t_res.d75_deg)}")
         print(f"  Peak <=180d : Stock={s_res.peak_curr_180_a:5.1f} A (steady {s_res.steady_curr_a:4.1f} A) | Tuned={t_res.peak_curr_180_a:5.1f} A (steady {t_res.steady_curr_a:4.1f} A)")
