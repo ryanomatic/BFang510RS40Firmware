@@ -345,9 +345,9 @@
         134261426
       ],
       "switch_tables": [],
-      "name": "rcc_apb2_clock_cmd",
-      "subsystem": "system",
-      "comment": "Enable/disable APB2 peripheral clocks (RCC->APB2ENR)",
+      "name": "memcpy",
+      "subsystem": "stdlib",
+      "comment": "ARMCC memcpy entry; copies src->dst for n bytes, returns dst [high]",
       "callers": [
         134272048,
         134274426,
@@ -377,9 +377,9 @@
         134261410
       ],
       "switch_tables": [],
-      "name": "rcc_apb1_clock_cmd",
-      "subsystem": "system",
-      "comment": "Enable/disable APB1 peripheral clocks (RCC->APB1ENR)",
+      "name": "memcpy_dst_align_loop",
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memcpy; dst-aligned fast loop for n>=4 [high]",
       "callers": []
     },
     "0x0800AA94": {
@@ -395,9 +395,9 @@
         134261390
       ],
       "switch_tables": [],
-      "name": "rcc_apb2_reset_cmd",
-      "subsystem": "system",
-      "comment": "Assert/release APB2 peripheral reset (RCC->APB2RSTR)",
+      "name": "memcpy_src_align_loop",
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memcpy; src-aligned word-copy loop [high]",
       "callers": []
     },
     "0x0800AAB8": {
@@ -411,9 +411,9 @@
       "rodata_refs": [],
       "callees": [],
       "switch_tables": [],
-      "name": "rcc_apb1_reset_cmd",
-      "subsystem": "system",
-      "comment": "Assert/release APB1 peripheral reset (RCC->APB1RSTR)",
+      "name": "memcpy_tail_bytes",
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memcpy; tail copy of remaining 1-3 bytes [high]",
       "callers": []
     },
     "0x0800AAD6": {
@@ -430,9 +430,9 @@
         134261534
       ],
       "switch_tables": [],
-      "name": "adc_init",
-      "subsystem": "adc",
-      "comment": "Configure ADC CR1/CR2/SQR1",
+      "name": "__aeabi_memclr",
+      "subsystem": "stdlib",
+      "comment": "ARMCC memclr(dst, n): TWO args, always zeroes; not C memset(dst, v, n) [high]",
       "callers": [
         134347616,
         134349868,
@@ -454,9 +454,9 @@
       "rodata_refs": [],
       "callees": [],
       "switch_tables": [],
-      "name": "adc_cmd",
-      "subsystem": "adc",
-      "comment": "Enable or disable ADC (ADON bit in ADC->CR2)",
+      "name": "__aeabi_memclr4",
+      "subsystem": "stdlib",
+      "comment": "ARMCC memclr4(dst, n): TWO args, word-aligned dst; also a branch target of memclr [high]",
       "callers": [
         134288686,
         134335912,
@@ -3627,9 +3627,9 @@
       "rodata_refs": [],
       "callees": [],
       "switch_tables": [],
-      "name": "flash_program_halfword",
+      "name": "flash_lock",
       "subsystem": "flash_crc",
-      "comment": "Program 16-bit halfword to Flash via FLASH->CR PG bit",
+      "comment": "Locks flash: sets FLASH->CR LOCK (bit 7) [high]",
       "callers": [
         134301386,
         134301652,
@@ -3675,9 +3675,9 @@
         134292136
       ],
       "switch_tables": [],
-      "name": "flash_program_word",
+      "name": "flash_program_halfword_interior",
       "subsystem": "flash_crc",
-      "comment": "Program 32-bit word to Flash via two halfword operations",
+      "comment": "INTERIOR of flash_program_halfword (0x08012250); not a callable entry [high]",
       "callers": []
     },
     "0x0801228A": {
@@ -3712,9 +3712,9 @@
       "rodata_refs": [],
       "callees": [],
       "switch_tables": [],
-      "name": "flash_unlock",
+      "name": "flash_unlock_interior",
       "subsystem": "flash_crc",
-      "comment": "Unlock Flash controller (KEYR = 0x45670123 / 0xCDEF89AB)",
+      "comment": "INTERIOR of flash_unlock (0x0801228A); not a callable entry [high]",
       "callers": []
     },
     "0x080122A8": {
@@ -11255,12 +11255,12 @@
   "subsystems": {
     "startup": 20,
     "control": 324,
-    "system": 39,
-    "adc": 5,
+    "stdlib": 11,
     "foc_motor": 44,
+    "adc": 3,
     "can": 8,
     "flash_crc": 16,
-    "usart_spi": 6,
-    "stdlib": 5
+    "system": 35,
+    "usart_spi": 6
   }
 }

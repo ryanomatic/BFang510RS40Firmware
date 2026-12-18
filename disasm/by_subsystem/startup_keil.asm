@@ -114,13 +114,13 @@ __rt_lib_init_stub:
 ; Function: __rt_entry @ 0x0800A9EC (size=32 bytes, subsystem=startup)
 ; Note:     Keil runtime setup calling main() at 0x08022C4C
 ; Callers:  __main, __scatterload
-; Callees:  _sys_exit_stub, __rt_lib_init_stub, sub_0800abd2, sub_0800ac1c, sub_0800ac38, main
+; Callees:  _sys_exit_stub, __rt_lib_init_stub, rt_stackheap_init_heapzero, rt_exit_after_main, sub_0800ac38, main
 __rt_entry:
-  0x0800a9ec: 00f0f1f8  bl       #0x800abd2 ; sub_0800abd2
+  0x0800a9ec: 00f0f1f8  bl       #0x800abd2 ; rt_stackheap_init_heapzero
   0x0800a9f0: 1146      mov      r1, r2
   0x0800a9f2: fff7f7ff  bl       #0x800a9e4 ; _sys_exit_stub
   0x0800a9f6: 18f029f9  bl       #0x8022c4c ; main
-  0x0800a9fa: 00f00ff9  bl       #0x800ac1c ; sub_0800ac1c
+  0x0800a9fa: 00f00ff9  bl       #0x800ac1c ; rt_exit_after_main
   0x0800a9fe: 03b4      push     {r0, r1}
   0x0800aa00: fff7f2ff  bl       #0x800a9e8 ; __rt_lib_init_stub
   0x0800aa04: 03bc      pop      {r0, r1}
@@ -193,7 +193,7 @@ Default_IRQHandler:
 ; ===========================================================================
 ; Function: __rt_stackheap_init @ 0x0800AA28 (size=36 bytes, subsystem=startup)
 ; Note:     Initializes stack/heap bounds from literal pool
-; Callers:  sub_0800abd2
+; Callers:  rt_stackheap_init_heapzero
 __rt_stackheap_init:
   0x0800aa28: 0448      ldr      r0, [pc, #0x10] ; =0x20008DD8 (g_bss_20008dd8)
   0x0800aa2a: 0549      ldr      r1, [pc, #0x14] ; =0x200093D8
@@ -211,23 +211,232 @@ __rt_stackheap_init:
   0x0800aa48: 20008fd8  .word    0x20008FD8 ; g_bss_20008fd8
 
 ; ===========================================================================
+; Function: memcpy @ 0x0800AA4C (size=36 bytes, subsystem=stdlib)
+; Note:     ARMCC memcpy entry; copies src->dst for n bytes, returns dst [high]
+; Callers:  model_dispatch_tick_1ms, sub_0800dd7a, can_parser_decode, can_handler_a_process, can_handler_ack_update, can_handler_retry_400, flash_param_boot_load_verify, flash_param_service_state_machine, usart3_tx_frame, usart3_rx_poll_1ms, uart_can_bridge_boot_handshake, can_to_usart3_router ...
+; Callees:  0x0800AAB2
+memcpy:
+  0x0800aa4c: 032a      cmp      r2, #3
+  0x0800aa4e: 40f23080  bls.w    #0x800aab2
+  0x0800aa52: 10f0030c  ands     ip, r0, #3
+  0x0800aa56: 00f01580  beq.w    #0x800aa84
+  0x0800aa5a: 11f8013b  ldrb     r3, [r1], #1
+  0x0800aa5e: bcf1020f  cmp.w    ip, #2
+  0x0800aa62: 6244      add      r2, ip
+  0x0800aa64: 98bf      it       ls
+  0x0800aa66: 11f801cb  ldrbls   ip, [r1], #1
+  0x0800aa6a: 00f8013b  strb     r3, [r0], #1
+  0x0800aa6e: 38bf      it       lo
+
+; ===========================================================================
+; Function: memcpy_dst_align_loop @ 0x0800AA70 (size=36 bytes, subsystem=stdlib)
+; Note:     INTERIOR of memcpy; dst-aligned fast loop for n>=4 [high]
+; Callees:  0x0800AAA2
+memcpy_dst_align_loop:
+  0x0800aa70: 11f8013b  ldrb     r3, [r1], #1
+  0x0800aa74: a2f10402  sub.w    r2, r2, #4
+  0x0800aa78: 98bf      it       ls
+  0x0800aa7a: 00f801cb  strbls   ip, [r0], #1
+  0x0800aa7e: 38bf      it       lo
+  0x0800aa80: 00f8013b  strblo   r3, [r0], #1
+  0x0800aa84: 11f00303  ands     r3, r1, #3
+  0x0800aa88: 00f07180  beq.w    #0x800ab6e ; memcpy_both_aligned_loop
+  0x0800aa8c: 083a      subs     r2, #8
+  0x0800aa8e: c0f00880  blo.w    #0x800aaa2
+  0x0800aa92: f851      .hword   0xF851 ; raw
+
+; ===========================================================================
+; Function: memcpy_src_align_loop @ 0x0800AA94 (size=36 bytes, subsystem=stdlib)
+; Note:     INTERIOR of memcpy; src-aligned word-copy loop [high]
+; Callees:  0x0800AA8E
+memcpy_src_align_loop:
+  0x0800aa94: 043b      subs     r3, #4
+  0x0800aa96: 083a      subs     r2, #8
+  0x0800aa98: 51f804cb  ldr      ip, [r1], #4
+  0x0800aa9c: a0e80810  stm.w    r0!, {r3, ip}
+  0x0800aaa0: f5e7      b        #0x800aa8e
+  0x0800aaa2: 121d      adds     r2, r2, #4
+  0x0800aaa4: 5cbf      itt      pl
+  0x0800aaa6: 51f8043b  ldrpl    r3, [r1], #4
+  0x0800aaaa: 40f8043b  strpl    r3, [r0], #4
+  0x0800aaae: aff30080  nop.w    
+  0x0800aab2: d207      lsls     r2, r2, #0x1f
+  0x0800aab4: 24bf      itt      hs
+  0x0800aab6: f811      .hword   0xF811 ; raw
+
+; ===========================================================================
+; Function: memcpy_tail_bytes @ 0x0800AAB8 (size=30 bytes, subsystem=stdlib)
+; Note:     INTERIOR of memcpy; tail copy of remaining 1-3 bytes [high]
+memcpy_tail_bytes:
+  0x0800aab8: 013b      subs     r3, #1
+  0x0800aaba: 11f801cb  ldrb     ip, [r1], #1
+  0x0800aabe: 48bf      it       mi
+  0x0800aac0: 11f8012b  ldrbmi   r2, [r1], #1
+  0x0800aac4: 24bf      itt      hs
+  0x0800aac6: 00f8013b  strbhs   r3, [r0], #1
+  0x0800aaca: 00f801cb  strbhs   ip, [r0], #1
+  0x0800aace: 48bf      it       mi
+  0x0800aad0: 00f8012b  strbmi   r2, [r0], #1
+  0x0800aad4: 7047      bx       lr
+
+; ===========================================================================
+; Function: __aeabi_memclr @ 0x0800AAD6 (size=68 bytes, subsystem=stdlib)
+; Note:     ARMCC memclr(dst, n): TWO args, always zeroes; not C memset(dst, v, n) [high]
+; Callers:  profile2_default_writer, profile1_default_writer, profile0_default_writer, profile0_memset_zero, profile3_default_writer, profile3_memset_zero, can_config_apply_flash_cmd
+; Callees:  0x0800AB04, memset_aligned_loop
+__aeabi_memclr:
+  0x0800aad6: 4ff00002  mov.w    r2, #0
+  0x0800aada: 0429      cmp      r1, #4
+  0x0800aadc: c0f01280  blo.w    #0x800ab04
+  0x0800aae0: 10f0030c  ands     ip, r0, #3
+  0x0800aae4: 00f01b80  beq.w    #0x800ab1e ; memset_aligned_loop
+  0x0800aae8: ccf1040c  rsb.w    ip, ip, #4
+  0x0800aaec: bcf1020f  cmp.w    ip, #2
+  0x0800aaf0: 18bf      it       ne
+  0x0800aaf2: 00f8012b  strbne   r2, [r0], #1
+  0x0800aaf6: a8bf      it       ge
+  0x0800aaf8: 20f8022b  strhge   r2, [r0], #2
+  0x0800aafc: a1eb0c01  sub.w    r1, r1, ip
+  0x0800ab00: 00f00db8  b.w      #0x800ab1e ; memset_aligned_loop
+  0x0800ab04: 5feac17c  lsls.w   ip, r1, #0x1f
+  0x0800ab08: 24bf      itt      hs
+  0x0800ab0a: 00f8012b  strbhs   r2, [r0], #1
+  0x0800ab0e: 00f8012b  strbhs   r2, [r0], #1
+  0x0800ab12: 48bf      it       mi
+  0x0800ab14: 00f8012b  strbmi   r2, [r0], #1
+  0x0800ab18: 7047      bx       lr
+
+; ===========================================================================
+; Function: __aeabi_memclr4 @ 0x0800AB1A (size=4 bytes, subsystem=stdlib)
+; Note:     ARMCC memclr4(dst, n): TWO args, word-aligned dst; also a branch target of memclr [high]
+; Callers:  memset_wrapper_0x2c, global_ptr_table_init, usart3_rx_poll_1ms, adc_sub_0801fa5c
+__aeabi_memclr4:
+  0x0800ab1a: 4ff00002  mov.w    r2, #0
+
+; ===========================================================================
+; Function: memset_aligned_loop @ 0x0800AB1E (size=80 bytes, subsystem=stdlib)
+; Note:     INTERIOR of memset; aligned store loop for n>=4 [high]
+; Callers:  __aeabi_memclr
+memset_aligned_loop:
+  0x0800ab1e: 00b5      push     {lr}
+  0x0800ab20: 1346      mov      r3, r2
+  0x0800ab22: 9446      mov      ip, r2
+  0x0800ab24: 9646      mov      lr, r2
+  0x0800ab26: 2039      subs     r1, #0x20
+  0x0800ab28: 22bf      ittt     hs
+  0x0800ab2a: a0e80c50  stmhs.w  r0!, {r2, r3, ip, lr}
+  0x0800ab2e: a0e80c50  stmhs.w  r0!, {r2, r3, ip, lr}
+  0x0800ab32: b1f12001  subshs.w r1, r1, #0x20
+  0x0800ab36: bff4f7af  bhs.w    #0x800ab28
+  0x0800ab3a: 0907      lsls     r1, r1, #0x1c
+  0x0800ab3c: 28bf      it       hs
+  0x0800ab3e: a0e80c50  stmhs.w  r0!, {r2, r3, ip, lr}
+  0x0800ab42: 48bf      it       mi
+  0x0800ab44: 0cc0      stmmi    r0!, {r2, r3}
+  0x0800ab46: 5df804eb  ldr      lr, [sp], #4
+  0x0800ab4a: 8900      lsls     r1, r1, #2
+  0x0800ab4c: 28bf      it       hs
+  0x0800ab4e: 40f8042b  strhs    r2, [r0], #4
+  0x0800ab52: 08bf      it       eq
+  0x0800ab54: 7047      bxeq     lr
+  0x0800ab56: 48bf      it       mi
+  0x0800ab58: 20f8022b  strhmi   r2, [r0], #2
+  0x0800ab5c: 11f0804f  tst.w    r1, #0x40000000
+  0x0800ab60: 18bf      it       ne
+  0x0800ab62: 00f8012b  strbne   r2, [r0], #1
+  0x0800ab66: 7047      bx       lr
+  0x0800ab68: 7047      bx       lr
+  0x0800ab6a: 7047      bx       lr
+  0x0800ab6c: 7047      bx       lr
+
+; ===========================================================================
+; Function: memcpy_both_aligned_loop @ 0x0800AB6E (size=100 bytes, subsystem=stdlib)
+; Note:     INTERIOR of memcpy; both-aligned 8-byte copy loop [high]
+; Callees:  0x0800AB8C
+memcpy_both_aligned_loop:
+  0x0800ab6e: 10b5      push     {r4, lr}
+  0x0800ab70: 203a      subs     r2, #0x20
+  0x0800ab72: c0f00b80  blo.w    #0x800ab8c
+  0x0800ab76: b1e81850  ldm.w    r1!, {r3, r4, ip, lr}
+  0x0800ab7a: a0e81850  stm.w    r0!, {r3, r4, ip, lr}
+  0x0800ab7e: b1e81850  ldm.w    r1!, {r3, r4, ip, lr}
+  0x0800ab82: a0e81850  stm.w    r0!, {r3, r4, ip, lr}
+  0x0800ab86: 203a      subs     r2, #0x20
+  0x0800ab88: bff4f5af  bhs.w    #0x800ab76
+  0x0800ab8c: 5fea027c  lsls.w   ip, r2, #0x1c
+  0x0800ab90: 24bf      itt      hs
+  0x0800ab92: b1e81850  ldmhs.w  r1!, {r3, r4, ip, lr}
+  0x0800ab96: a0e81850  stmhs.w  r0!, {r3, r4, ip, lr}
+  0x0800ab9a: 44bf      itt      mi
+  0x0800ab9c: 18c9      ldmmi    r1!, {r3, r4}
+  0x0800ab9e: 18c0      stmmi    r0!, {r3, r4}
+  0x0800aba0: bde81040  pop.w    {r4, lr}
+  0x0800aba4: 5fea827c  lsls.w   ip, r2, #0x1e
+  0x0800aba8: 24bf      itt      hs
+  0x0800abaa: 51f8043b  ldrhs    r3, [r1], #4
+  0x0800abae: 40f8043b  strhs    r3, [r0], #4
+  0x0800abb2: 08bf      it       eq
+  0x0800abb4: 7047      bxeq     lr
+  0x0800abb6: d207      lsls     r2, r2, #0x1f
+  0x0800abb8: 28bf      it       hs
+  0x0800abba: 31f8023b  ldrhhs   r3, [r1], #2
+  0x0800abbe: 48bf      it       mi
+  0x0800abc0: 11f8012b  ldrbmi   r2, [r1], #1
+  0x0800abc4: 28bf      it       hs
+  0x0800abc6: 20f8023b  strhhs   r3, [r0], #2
+  0x0800abca: 48bf      it       mi
+  0x0800abcc: 00f8012b  strbmi   r2, [r0], #1
+  0x0800abd0: 7047      bx       lr
+
+; ===========================================================================
+; Function: rt_stackheap_init_heapzero @ 0x0800ABD2 (size=74 bytes, subsystem=startup)
+; Note:     Keil heap init: aligns SP, zeroes 64B heap at 0x200010A8 [high]
+; Callers:  __rt_entry
+; Callees:  __rt_stackheap_init, sub_0800ac30
+rt_stackheap_init_heapzero:
+  0x0800abd2: 7546      mov      r5, lr
+  0x0800abd4: 00f02cf8  bl       #0x800ac30 ; sub_0800ac30
+  0x0800abd8: ae46      mov      lr, r5
+  0x0800abda: 0500      movs     r5, r0
+  0x0800abdc: 6946      mov      r1, sp
+  0x0800abde: 5346      mov      r3, sl
+  0x0800abe0: 20f00700  bic      r0, r0, #7
+  0x0800abe4: 8546      mov      sp, r0
+  0x0800abe6: 18b0      add      sp, #0x60
+  0x0800abe8: 20b5      push     {r5, lr}
+  0x0800abea: fff71dff  bl       #0x800aa28 ; __rt_stackheap_init
+  0x0800abee: bde82040  pop.w    {r5, lr}
+  0x0800abf2: 4ff00006  mov.w    r6, #0
+  0x0800abf6: 4ff00007  mov.w    r7, #0
+  0x0800abfa: 4ff00008  mov.w    r8, #0
+  0x0800abfe: 4ff0000b  mov.w    fp, #0
+  0x0800ac02: ac46      mov      ip, r5
+  0x0800ac04: ace8c009  stm.w    ip!, {r6, r7, r8, fp}
+  0x0800ac08: ace8c009  stm.w    ip!, {r6, r7, r8, fp}
+  0x0800ac0c: ace8c009  stm.w    ip!, {r6, r7, r8, fp}
+  0x0800ac10: ace8c009  stm.w    ip!, {r6, r7, r8, fp}
+  0x0800ac14: 21f00701  bic      r1, r1, #7
+  0x0800ac18: 8d46      mov      sp, r1
+  0x0800ac1a: 7047      bx       lr
+
+; ===========================================================================
 ; Function: NMI_Handler @ 0x0801A542 (size=52 bytes, subsystem=startup)
 ; Note:     NMI interrupt handler: checks RCC clock security / clears flags
-; Callees:  hal_sub_0801aac8, hal_sub_0801abb4, flash_crc_sub_0801b4e4
+; Callees:  rcc_cir_byte_write, rcc_get_int_status, system_clock_init
 ; Periphs:  RCC->CR
 NMI_Handler:
   0x0801a542: 80b5      push     {r7, lr}
   0x0801a544: 8020      movs     r0, #0x80
-  0x0801a546: 00f035fb  bl       #0x801abb4 ; hal_sub_0801abb4
+  0x0801a546: 00f035fb  bl       #0x801abb4 ; rcc_get_int_status
   0x0801a54a: 98b1      cbz      r0, #0x801a574
   0x0801a54c: 8020      movs     r0, #0x80
-  0x0801a54e: 00f0bbfa  bl       #0x801aac8 ; hal_sub_0801aac8
+  0x0801a54e: 00f0bbfa  bl       #0x801aac8 ; rcc_cir_byte_write
   0x0801a552: 41f20000  movw     r0, #0x1000
   0x0801a556: c4f20200  movt     r0, #0x4002 ; =0x40021000 (RCC->CR)
   0x0801a55a: 0168      ldr      r1, [r0]
   0x0801a55c: 21f48031  bic      r1, r1, #0x10000
   0x0801a560: 0160      str      r1, [r0]
-  0x0801a562: 00f0bfff  bl       #0x801b4e4 ; flash_crc_sub_0801b4e4
+  0x0801a562: 00f0bfff  bl       #0x801b4e4 ; system_clock_init
   0x0801a566: 40f6ec10  movw     r0, #0x9ec
   0x0801a56a: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
   0x0801a56e: 0021      movs     r1, #0
@@ -237,7 +446,7 @@ NMI_Handler:
 ; ===========================================================================
 ; Function: SystemInit @ 0x0801B3D0 (size=276 bytes, subsystem=startup)
 ; Note:     Configure Flash prefetch/wait states, RCC PLL/clocks, and VTOR
-; Callees:  flash_crc_sub_0801b4e4
+; Callees:  system_clock_init
 ; Periphs:  FLASH->ACR, RCC->CR, SCB->VTOR
 SystemInit:
   0x0801b3d0: 10b5      push     {r4, lr}
@@ -334,7 +543,7 @@ SystemInit:
   0x0801b4b6: 0828      cmp      r0, #8
   0x0801b4b8: fad1      bne      #0x801b4b0
   0x0801b4ba: 01e0      b        #0x801b4c0
-  0x0801b4bc: 00f012f8  bl       #0x801b4e4 ; flash_crc_sub_0801b4e4
+  0x0801b4bc: 00f012f8  bl       #0x801b4e4 ; system_clock_init
   0x0801b4c0: 2068      ldr      r0, [r4]
   0x0801b4c2: 4ff00061  mov.w    r1, #0x8000000
   0x0801b4c6: 40f40020  orr      r0, r0, #0x80000
@@ -352,7 +561,7 @@ SystemInit:
 ; ===========================================================================
 ; Function: __aeabi_ddiv @ 0x08022C70 (size=502 bytes, subsystem=stdlib)
 ; Note:     ARM EABI software double-precision floating-point division
-; Callers:  foc_sub_08013af0, sub_0801e77e, sub_0801eac8
+; Callers:  foc_isr_task_angle_speed, foc_startup_calc, sub_0801eac8
 ; Callees:  0x08022DB6, 0x080231C4
 __aeabi_ddiv:
   0x08022c70: 2de9c041  push.w   {r6, r7, r8, lr}
@@ -500,10 +709,10 @@ __aeabi_ddiv:
   0x08022e62: bde80041  pop.w    {r8, lr}
 
 ; ===========================================================================
-; Function: __aeabi_helper_08022e66 @ 0x08022E66 (size=326 bytes, subsystem=stdlib)
-; Note:     ARM EABI / C runtime helper
+; Function: __aeabi_dadd @ 0x08022E66 (size=326 bytes, subsystem=stdlib)
+; Note:     Software double add; delegates to dadd_core, fixes NaN/Inf [high]
 ; Callees:  0x08022E5E, 0x08022E6A, __aeabi_dadd_core, 0x080231C4
-__aeabi_helper_08022e66:
+__aeabi_dadd:
   0x08022e66: 70b5      push     {r4, r5, r6, lr}
   0x08022e68: 00f05ef9  bl       #0x8023128 ; __aeabi_dadd_core
   0x08022e6c: 097e      ldrb     r1, [r1, #0x18]
@@ -527,7 +736,7 @@ __aeabi_helper_08022e66:
   0x08022ea8: e3e1      b        #0x8023272
   0x08022eaa: e0de      udf      #0xe0
   0x08022eac: dddb      blt      #0x8022e6a
-  0x08022eae: dad8      bhi      #0x8022e66 ; __aeabi_helper_08022e66
+  0x08022eae: dad8      bhi      #0x8022e66 ; __aeabi_dadd
   0x08022eb0: d7d5      bpl      #0x8022e62
   0x08022eb2: d4d3      blo      #0x8022e5e
   0x08022eb4: d1d0      beq      #0x8022e5a
@@ -630,10 +839,10 @@ __aeabi_helper_08022e66:
   0x08022faa: 7047      bx       lr
 
 ; ===========================================================================
-; Function: __aeabi_helper_08022fac @ 0x08022FAC (size=40 bytes, subsystem=stdlib)
-; Note:     ARM EABI / C runtime helper
-; Callers:  foc_sub_08013af0, sub_0801e77e
-__aeabi_helper_08022fac:
+; Function: __aeabi_ui2d @ 0x08022FAC (size=40 bytes, subsystem=stdlib)
+; Note:     Software unsigned-int->double conversion [high]
+; Callers:  foc_isr_task_angle_speed, foc_startup_calc
+__aeabi_ui2d:
   0x08022fac: b0fa80f3  clz      r3, r0
   0x08022fb0: 10fa03f1  lsls.w   r1, r0, r3
   0x08022fb4: 0ad0      beq      #0x8022fcc
@@ -648,11 +857,11 @@ __aeabi_helper_08022fac:
   0x08022fd2: 0000      movs     r0, r0
 
 ; ===========================================================================
-; Function: __aeabi_helper_08022fd4 @ 0x08022FD4 (size=340 bytes, subsystem=stdlib)
-; Note:     ARM EABI / C runtime helper
-; Callers:  foc_sub_08013af0, sub_0801e77e
+; Function: __aeabi_dmul @ 0x08022FD4 (size=340 bytes, subsystem=stdlib)
+; Note:     Software double multiply; 64-bit mantissa product [high]
+; Callers:  foc_isr_task_angle_speed, foc_startup_calc
 ; Callees:  __aeabi_dadd_core, 0x080231C4
-__aeabi_helper_08022fd4:
+__aeabi_dmul:
   0x08022fd4: 70b5      push     {r4, r5, r6, lr}
   0x08022fd6: dff848c1  ldr.w    ip, [pc, #0x148] ; =0x07FF0000
   0x08022fda: 1cea111e  ands.w   lr, ip, r1, lsr #4
@@ -758,7 +967,7 @@ __aeabi_helper_08022fd4:
 ; ===========================================================================
 ; Function: __aeabi_dadd_core @ 0x08023128 (size=168 bytes, subsystem=stdlib)
 ; Note:     ARM EABI software double-precision add/sub core
-; Callers:  __aeabi_helper_08022e66, __aeabi_helper_08022fd4
+; Callers:  __aeabi_dadd, __aeabi_dmul
 __aeabi_dadd_core:
   0x08023128: 0ef1020e  add.w    lr, lr, #2
   0x0802312c: 2ef0030e  bic      lr, lr, #3

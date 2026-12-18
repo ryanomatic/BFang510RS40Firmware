@@ -2,17 +2,17 @@
 ; Re-generate via: python tools/disassemble.py
 
 ; ===========================================================================
-; Function: usart3_sub_08019892 @ 0x08019892 (size=142 bytes, subsystem=usart_spi)
-; Note:     Accesses USART3 registers
-; Callers:  usart3_sub_08019974
-; Callees:  sub_08013080, sub_0801313c, hal_sub_0801aa68, sub_0801bff4, sub_0801c006, sub_0801c020, usart1_sub_0801c04e
+; Function: usart3_init_9600 @ 0x08019892 (size=142 bytes, subsystem=usart_spi)
+; Note:     USART3 9600 8N1 init [high]
+; Callers:  usart3_tx_frame
+; Callees:  hal_gpio_config_apply, afio_pin_remap_config, rcc_apb1enr_clock_cmd, sub_0801bff4, sub_0801c006, usart_it_config, usart_init_generic
 ; Periphs:  USART3->SR
-usart3_sub_08019892:
+usart3_init_9600:
   0x08019892: 70b5      push     {r4, r5, r6, lr}
   0x08019894: 86b0      sub      sp, #0x18
   0x08019896: 4ff48020  mov.w    r0, #0x40000
   0x0801989a: 0121      movs     r1, #1
-  0x0801989c: 01f0e4f8  bl       #0x801aa68 ; hal_sub_0801aa68
+  0x0801989c: 01f0e4f8  bl       #0x801aa68 ; rcc_apb1enr_clock_cmd
   0x080198a0: 44f60004  movw     r4, #0x4800
   0x080198a4: 40f20040  movw     r0, #0x400
   0x080198a8: c4f20004  movt     r4, #0x4000 ; =0x40004800 (USART3->SR)
@@ -22,18 +22,18 @@ usart3_sub_08019892:
   0x080198b6: 0590      str      r0, [sp, #0x14]
   0x080198b8: 2846      mov      r0, r5
   0x080198ba: 3146      mov      r1, r6
-  0x080198bc: f9f7e0fb  bl       #0x8013080 ; sub_08013080
+  0x080198bc: f9f7e0fb  bl       #0x8013080 ; hal_gpio_config_apply
   0x080198c0: 4ff40060  mov.w    r0, #0x800
   0x080198c4: adf81400  strh.w   r0, [sp, #0x14]
   0x080198c8: 0420      movs     r0, #4
   0x080198ca: 8df81700  strb.w   r0, [sp, #0x17]
   0x080198ce: 2846      mov      r0, r5
   0x080198d0: 3146      mov      r1, r6
-  0x080198d2: f9f7d5fb  bl       #0x8013080 ; sub_08013080
+  0x080198d2: f9f7d5fb  bl       #0x8013080 ; hal_gpio_config_apply
   0x080198d6: 1020      movs     r0, #0x10
   0x080198d8: c0f21400  movt     r0, #0x14
   0x080198dc: 0121      movs     r1, #1
-  0x080198de: f9f72dfc  bl       #0x801313c ; sub_0801313c
+  0x080198de: f9f72dfc  bl       #0x801313c ; afio_pin_remap_config
   0x080198e2: 4ff41650  mov.w    r0, #0x2580
   0x080198e6: 0190      str      r0, [sp, #4]
   0x080198e8: 0020      movs     r0, #0
@@ -43,11 +43,11 @@ usart3_sub_08019892:
   0x080198f2: adf81000  strh.w   r0, [sp, #0x10]
   0x080198f6: 01a9      add      r1, sp, #4
   0x080198f8: 2046      mov      r0, r4
-  0x080198fa: 02f0a8fb  bl       #0x801c04e ; usart1_sub_0801c04e
+  0x080198fa: 02f0a8fb  bl       #0x801c04e ; usart_init_generic
   0x080198fe: 2046      mov      r0, r4
   0x08019900: 40f22551  movw     r1, #0x525
   0x08019904: 0022      movs     r2, #0
-  0x08019906: 02f08bfb  bl       #0x801c020 ; sub_0801c020
+  0x08019906: 02f08bfb  bl       #0x801c020 ; usart_it_config
   0x0801990a: 2046      mov      r0, r4
   0x0801990c: 8021      movs     r1, #0x80
   0x0801990e: 0022      movs     r2, #0
@@ -59,12 +59,12 @@ usart3_sub_08019892:
   0x0801991e: 70bd      pop      {r4, r5, r6, pc}
 
 ; ===========================================================================
-; Function: usart3_sub_08019974 @ 0x08019974 (size=554 bytes, subsystem=usart_spi)
-; Note:     Accesses USART3 registers
+; Function: usart3_tx_frame @ 0x08019974 (size=554 bytes, subsystem=usart_spi)
+; Note:     Wrap CAN frame in 55AA..0D + CRC16, DMA TX [high]
 ; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
-; Callees:  rcc_apb2_clock_cmd, sub_080113a6, sub_080113b6, sub_080114cc, sub_0801152a, usart3_sub_08019892, hal_sub_08019920, 0x080199D6, 0x08019AD6, 0x08019B16, 0x08019B20, sub_0801a71c ...
+; Callees:  memcpy, sub_080113a6, sub_080113b6, sub_080114cc, sub_0801152a, usart3_init_9600, usart3_deinit_pins, 0x080199D6, 0x08019AD6, 0x08019B16, 0x08019B20, crc16_calc ...
 ; Periphs:  DMA1+0x1C, USART3->SR
-usart3_sub_08019974:
+usart3_tx_frame:
   0x08019974: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x08019978: 43f23476  movw     r6, #0x3734
   0x0801997c: 40f6ec17  movw     r7, #0x9ec
@@ -82,7 +82,7 @@ usart3_sub_08019974:
   0x080199a4: d0b9      cbnz     r0, #0x80199dc
   0x080199a6: 0120      movs     r0, #1
   0x080199a8: 86f82800  strb.w   r0, [r6, #0x28]
-  0x080199ac: fff771ff  bl       #0x8019892 ; usart3_sub_08019892
+  0x080199ac: fff771ff  bl       #0x8019892 ; usart3_init_9600
   0x080199b0: 14e0      b        #0x80199dc
   0x080199b2: b6f83b00  ldrh.w   r0, [r6, #0x3b]
   0x080199b6: 41f28931  movw     r1, #0x1389
@@ -93,7 +93,7 @@ usart3_sub_08019974:
   0x080199c4: 0128      cmp      r0, #1
   0x080199c6: a6f83b40  strh.w   r4, [r6, #0x3b]
   0x080199ca: 07d1      bne      #0x80199dc
-  0x080199cc: fff7a8ff  bl       #0x8019920 ; hal_sub_08019920
+  0x080199cc: fff7a8ff  bl       #0x8019920 ; usart3_deinit_pins
   0x080199d0: 86f82840  strb.w   r4, [r6, #0x28]
   0x080199d4: 02e0      b        #0x80199dc
   0x080199d6: 0130      adds     r0, #1
@@ -123,7 +123,7 @@ usart3_sub_08019974:
   0x08019a1a: 06f11d00  add.w    r0, r6, #0x1d
   0x08019a1e: 07f24b31  addw     r1, r7, #0x34b
   0x08019a22: 2a46      mov      r2, r5
-  0x08019a24: f1f712f8  bl       #0x800aa4c ; rcc_apb2_clock_cmd
+  0x08019a24: f1f712f8  bl       #0x800aa4c ; memcpy
   0x08019a28: a0b2      uxth     r0, r4
   0x08019a2a: 44f20101  movw     r1, #0x4001
   0x08019a2e: 8842      cmp      r0, r1
@@ -219,7 +219,7 @@ usart3_sub_08019974:
   0x08019b20: 3119      adds     r1, r6, r4
   0x08019b22: 897d      ldrb     r1, [r1, #0x16]
   0x08019b24: 80b2      uxth     r0, r0
-  0x08019b26: 00f0f9fd  bl       #0x801a71c ; sub_0801a71c
+  0x08019b26: 00f0f9fd  bl       #0x801a71c ; crc16_calc
   0x08019b2a: f17c      ldrb     r1, [r6, #0x13]
   0x08019b2c: 0134      adds     r4, #1
   0x08019b2e: 8c42      cmp      r4, r1
@@ -267,12 +267,12 @@ usart3_sub_08019974:
   0x08019b9c: bbe7      b        #0x8019b16
 
 ; ===========================================================================
-; Function: usart3_sub_08019b9e @ 0x08019B9E (size=102 bytes, subsystem=usart_spi)
-; Note:     Accesses USART3 registers
+; Function: usart3_dma_tx_setup @ 0x08019B9E (size=102 bytes, subsystem=usart_spi)
+; Note:     DMA1 channel 2 TX setup for USART3 DR [high]
 ; Callers:  system_app_init
-; Callees:  sub_080113b6, hal_sub_080113cc, sub_080114e2, adc_sub_0801152e, rcc_ahb_clock_cmd
+; Callees:  sub_080113b6, dma_channel_deinit, sub_080114e2, memset_wrapper_0x2c, rcc_ahb_clock_cmd
 ; Periphs:  USART3->DR
-usart3_sub_08019b9e:
+usart3_dma_tx_setup:
   0x08019b9e: b0b5      push     {r4, r5, r7, lr}
   0x08019ba0: 8cb0      sub      sp, #0x30
   0x08019ba2: 0120      movs     r0, #1
@@ -281,10 +281,10 @@ usart3_sub_08019b9e:
   0x08019baa: 1c24      movs     r4, #0x1c
   0x08019bac: c4f20204  movt     r4, #0x4002
   0x08019bb0: 2046      mov      r0, r4
-  0x08019bb2: f7f70bfc  bl       #0x80113cc ; hal_sub_080113cc
+  0x08019bb2: f7f70bfc  bl       #0x80113cc ; dma_channel_deinit
   0x08019bb6: 01ad      add      r5, sp, #4
   0x08019bb8: 2846      mov      r0, r5
-  0x08019bba: f7f7b8fc  bl       #0x801152e ; adc_sub_0801152e
+  0x08019bba: f7f7b8fc  bl       #0x801152e ; memset_wrapper_0x2c
   0x08019bbe: 44f60400  movw     r0, #0x4804
   0x08019bc2: c4f20000  movt     r0, #0x4000 ; =0x40004804 (USART3->DR)
   0x08019bc6: 0190      str      r0, [sp, #4]
@@ -311,12 +311,12 @@ usart3_sub_08019b9e:
   0x08019c02: b0bd      pop      {r4, r5, r7, pc}
 
 ; ===========================================================================
-; Function: spi_sub_0801b77c @ 0x0801B77C (size=560 bytes, subsystem=usart_spi)
-; Note:     Accesses SPI registers
-; Callers:  foc_sub_0801806e, hal_sub_080194dc, hal_sub_08019590, hal_sub_0801964e, foc_sub_0801970c
-; Callees:  hal_sub_0801aa80, hal_sub_0801aab0, 0x0801B7DC, 0x0801B816, 0x0801B880
+; Function: rcc_reset_by_periph_base @ 0x0801B77C (size=560 bytes, subsystem=usart_spi)
+; Note:     APB1/APB2 reset pulse by peripheral base (not SPI-specific) [high]
+; Callers:  tim1_pwm_init, tim2_ch4_pwm_init, tim3_pwm_input_init, tim5_pwm_input_init, tim8_encoder_init
+; Callees:  rcc_apb1rstr_reset_cmd, rcc_apb2rstr_reset_cmd, 0x0801B7DC, 0x0801B816, 0x0801B880
 ; Periphs:  SPI1+0x3FF, TIM1->CR1, TIM10+0x0, TIM11+0x0, TIM12+0x0, TIM13+0x0, TIM13+0x3FF, TIM14+0x0, TIM3+0x0, TIM3+0x3FF, TIM4+0x0, TIM5+0x0 ...
-spi_sub_0801b77c:
+rcc_reset_by_periph_base:
   0x0801b77c: 80b5      push     {r7, lr}
   0x0801b77e: 41f6ff71  movw     r1, #0x1fff
   0x0801b782: c4f20001  movt     r1, #0x4000 ; =0x40001FFF (TIM13+0x3FF)
@@ -345,7 +345,7 @@ spi_sub_0801b77c:
   0x0801b7ca: 80bd      popne    {r7, pc}
   0x0801b7cc: 4ff40010  mov.w    r0, #0x200000
   0x0801b7d0: 0121      movs     r1, #1
-  0x0801b7d2: fff76df9  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b7d2: fff76df9  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b7d6: 4ff40010  mov.w    r0, #0x200000
   0x0801b7da: d7e0      b        #0x801b98c
   0x0801b7dc: 40f6ff71  movw     r1, #0xfff
@@ -364,7 +364,7 @@ spi_sub_0801b77c:
   0x0801b806: 40f0d080  bne.w    #0x801b9aa
   0x0801b80a: 0220      movs     r0, #2
   0x0801b80c: 0121      movs     r1, #1
-  0x0801b80e: fff737f9  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b80e: fff737f9  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b812: 0220      movs     r0, #2
   0x0801b814: c4e0      b        #0x801b9a0
   0x0801b816: 43f2ff31  movw     r1, #0x33ff
@@ -381,7 +381,7 @@ spi_sub_0801b77c:
   0x0801b83a: 40f0b680  bne.w    #0x801b9aa
   0x0801b83e: 4ff40060  mov.w    r0, #0x800
   0x0801b842: 0121      movs     r1, #1
-  0x0801b844: fff734f9  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b844: fff734f9  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b848: 4ff40060  mov.w    r0, #0x800
   0x0801b84c: 9ee0      b        #0x801b98c
   0x0801b84e: 41f2ff71  movw     r1, #0x17ff
@@ -398,7 +398,7 @@ spi_sub_0801b77c:
   0x0801b870: 40f09b80  bne.w    #0x801b9aa
   0x0801b874: 2020      movs     r0, #0x20
   0x0801b876: 0121      movs     r1, #1
-  0x0801b878: fff702f9  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b878: fff702f9  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b87c: 2020      movs     r0, #0x20
   0x0801b87e: 8fe0      b        #0x801b9a0
   0x0801b880: 44f20041  movw     r1, #0x4400
@@ -411,7 +411,7 @@ spi_sub_0801b77c:
   0x0801b896: 40f08880  bne.w    #0x801b9aa
   0x0801b89a: 4ff48020  mov.w    r0, #0x40000
   0x0801b89e: 0121      movs     r1, #1
-  0x0801b8a0: fff706f9  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b8a0: fff706f9  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b8a4: 4ff48020  mov.w    r0, #0x40000
   0x0801b8a8: 70e0      b        #0x801b98c
   0x0801b8aa: 40f60001  movw     r1, #0x800
@@ -424,7 +424,7 @@ spi_sub_0801b77c:
   0x0801b8c0: 73d1      bne      #0x801b9aa
   0x0801b8c2: 0820      movs     r0, #8
   0x0801b8c4: 0121      movs     r1, #1
-  0x0801b8c6: fff7dbf8  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b8c6: fff7dbf8  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b8ca: 0820      movs     r0, #8
   0x0801b8cc: 68e0      b        #0x801b9a0
   0x0801b8ce: 43f20041  movw     r1, #0x3400
@@ -437,7 +437,7 @@ spi_sub_0801b77c:
   0x0801b8e4: 61d1      bne      #0x801b9aa
   0x0801b8e6: 4ff48030  mov.w    r0, #0x10000
   0x0801b8ea: 0121      movs     r1, #1
-  0x0801b8ec: fff7e0f8  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b8ec: fff7e0f8  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b8f0: 4ff48030  mov.w    r0, #0x10000
   0x0801b8f4: 4ae0      b        #0x801b98c
   0x0801b8f6: 41f60001  movw     r1, #0x1800
@@ -450,67 +450,67 @@ spi_sub_0801b77c:
   0x0801b90c: 4dd1      bne      #0x801b9aa
   0x0801b90e: 8020      movs     r0, #0x80
   0x0801b910: 0121      movs     r1, #1
-  0x0801b912: fff7b5f8  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b912: fff7b5f8  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b916: 8020      movs     r0, #0x80
   0x0801b918: 42e0      b        #0x801b9a0
   0x0801b91a: 4ff40020  mov.w    r0, #0x80000
   0x0801b91e: 0121      movs     r1, #1
-  0x0801b920: fff7c6f8  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b920: fff7c6f8  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b924: 4ff40020  mov.w    r0, #0x80000
   0x0801b928: 30e0      b        #0x801b98c
   0x0801b92a: 4ff48010  mov.w    r0, #0x100000
   0x0801b92e: 0121      movs     r1, #1
-  0x0801b930: fff7bef8  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b930: fff7bef8  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b934: 4ff48010  mov.w    r0, #0x100000
   0x0801b938: 28e0      b        #0x801b98c
   0x0801b93a: 0120      movs     r0, #1
   0x0801b93c: 0121      movs     r1, #1
-  0x0801b93e: fff79ff8  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b93e: fff79ff8  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b942: 0120      movs     r0, #1
   0x0801b944: 2ce0      b        #0x801b9a0
   0x0801b946: 4ff48070  mov.w    r0, #0x100
   0x0801b94a: 0121      movs     r1, #1
-  0x0801b94c: fff798f8  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b94c: fff798f8  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b950: 4ff48070  mov.w    r0, #0x100
   0x0801b954: 24e0      b        #0x801b9a0
   0x0801b956: 1020      movs     r0, #0x10
   0x0801b958: 0121      movs     r1, #1
-  0x0801b95a: fff791f8  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b95a: fff791f8  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b95e: 1020      movs     r0, #0x10
   0x0801b960: 1ee0      b        #0x801b9a0
   0x0801b962: 4ff40030  mov.w    r0, #0x20000
   0x0801b966: 0121      movs     r1, #1
-  0x0801b968: fff7a2f8  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b968: fff7a2f8  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b96c: 4ff40030  mov.w    r0, #0x20000
   0x0801b970: 0ce0      b        #0x801b98c
   0x0801b972: 0420      movs     r0, #4
   0x0801b974: 0121      movs     r1, #1
-  0x0801b976: fff783f8  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b976: fff783f8  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b97a: 0420      movs     r0, #4
   0x0801b97c: 10e0      b        #0x801b9a0
   0x0801b97e: 4ff40050  mov.w    r0, #0x2000
   0x0801b982: 0121      movs     r1, #1
-  0x0801b984: fff794f8  bl       #0x801aab0 ; hal_sub_0801aab0
+  0x0801b984: fff794f8  bl       #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b988: 4ff40050  mov.w    r0, #0x2000
   0x0801b98c: 0021      movs     r1, #0
   0x0801b98e: bde88040  pop.w    {r7, lr}
-  0x0801b992: fff78db8  b.w      #0x801aab0 ; hal_sub_0801aab0
+  0x0801b992: fff78db8  b.w      #0x801aab0 ; rcc_apb2rstr_reset_cmd
   0x0801b996: 4020      movs     r0, #0x40
   0x0801b998: 0121      movs     r1, #1
-  0x0801b99a: fff771f8  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0801b99a: fff771f8  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b99e: 4020      movs     r0, #0x40
   0x0801b9a0: 0021      movs     r1, #0
   0x0801b9a2: bde88040  pop.w    {r7, lr}
-  0x0801b9a6: fff76bb8  b.w      #0x801aa80 ; hal_sub_0801aa80
+  0x0801b9a6: fff76bb8  b.w      #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0801b9aa: 80bd      pop      {r7, pc}
 
 ; ===========================================================================
-; Function: usart1_sub_0801c04e @ 0x0801C04E (size=178 bytes, subsystem=usart_spi)
-; Note:     Accesses USART1 registers
-; Callers:  usart3_sub_08019892
-; Callees:  hal_sub_0801aad4
+; Function: usart_init_generic @ 0x0801C04E (size=178 bytes, subsystem=usart_spi)
+; Note:     Generic USART CR/BRR init (called with 0x40004800) [high]
+; Callers:  usart3_init_9600
+; Callees:  system_core_clock_update
 ; Periphs:  USART1->SR
-usart1_sub_0801c04e:
+usart_init_generic:
   0x0801c04e: 70b5      push     {r4, r5, r6, lr}
   0x0801c050: 86b0      sub      sp, #0x18
   0x0801c052: 0446      mov      r4, r0
@@ -537,7 +537,7 @@ usart1_sub_0801c04e:
   0x0801c082: 01ae      add      r6, sp, #4
   0x0801c084: a082      strh     r0, [r4, #0x14]
   0x0801c086: 3046      mov      r0, r6
-  0x0801c088: fef724fd  bl       #0x801aad4 ; hal_sub_0801aad4
+  0x0801c088: fef724fd  bl       #0x801aad4 ; system_core_clock_update
   0x0801c08c: 43f60001  movw     r1, #0x3800
   0x0801c090: 06f10800  add.w    r0, r6, #8
   0x0801c094: c4f20101  movt     r1, #0x4001 ; =0x40013800 (USART1->SR)
@@ -579,12 +579,12 @@ usart1_sub_0801c04e:
   0x0801c0fe: 70bd      pop      {r4, r5, r6, pc}
 
 ; ===========================================================================
-; Function: usart3_sub_0801f8dc @ 0x0801F8DC (size=384 bytes, subsystem=usart_spi)
-; Note:     Accesses USART3 registers
-; Callers:  sub_0801abc6
-; Callees:  rcc_apb2_clock_cmd, adc_cmd, sub_0801a71c, sub_0801c016, sub_0801c100, 0x0801F968, 0x0801FB1A, 0x0801FB28, 0x0801FB58
+; Function: usart3_rx_poll_1ms @ 0x0801F8DC (size=384 bytes, subsystem=usart_spi)
+; Note:     55AA frame RX state machine + CRC [high]
+; Callers:  comms_poll_tick
+; Callees:  memcpy, __aeabi_memclr4, crc16_calc, sub_0801c016, sub_0801c100, 0x0801F968, 0x0801FB1A, 0x0801FB28, 0x0801FB58
 ; Periphs:  USART3->SR
-usart3_sub_0801f8dc:
+usart3_rx_poll_1ms:
   0x0801f8dc: b0b5      push     {r4, r5, r7, lr}
   0x0801f8de: 44f60005  movw     r5, #0x4800
   0x0801f8e2: c4f20005  movt     r5, #0x4000 ; =0x40004800 (USART3->SR)
@@ -656,7 +656,7 @@ usart3_sub_0801f8dc:
   0x0801f99e: 0025      movs     r5, #0
   0x0801f9a0: 615c      ldrb     r1, [r4, r1]
   0x0801f9a2: 80b2      uxth     r0, r0
-  0x0801f9a4: faf7bafe  bl       #0x801a71c ; sub_0801a71c
+  0x0801f9a4: faf7bafe  bl       #0x801a71c ; crc16_calc
   0x0801f9a8: a27c      ldrb     r2, [r4, #0x12]
   0x0801f9aa: 0135      adds     r5, #1
   0x0801f9ac: e9b2      uxtb     r1, r5
@@ -687,12 +687,12 @@ usart3_sub_0801f8dc:
   0x0801f9f0: 05f23630  addw     r0, r5, #0x336
   0x0801f9f4: 04f14c01  add.w    r1, r4, #0x4c
   0x0801f9f8: 0d22      movs     r2, #0xd
-  0x0801f9fa: ebf727f8  bl       #0x800aa4c ; rcc_apb2_clock_cmd
+  0x0801f9fa: ebf727f8  bl       #0x800aa4c ; memcpy
   0x0801f9fe: 0020      movs     r0, #0
   0x0801fa00: 84f84500  strb.w   r0, [r4, #0x45]
   0x0801fa04: 2046      mov      r0, r4
   0x0801fa06: 1221      movs     r1, #0x12
-  0x0801fa08: ebf787f8  bl       #0x800ab1a ; adc_cmd
+  0x0801fa08: ebf787f8  bl       #0x800ab1a ; __aeabi_memclr4
   0x0801fa0c: b5f83603  ldrh.w   r0, [r5, #0x336]
   0x0801fa10: 0128      cmp      r0, #1
   0x0801fa12: a9d1      bne      #0x801f968

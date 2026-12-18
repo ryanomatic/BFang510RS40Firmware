@@ -20,13 +20,13 @@
 ## 3. Subsystem Breakdown
 - **`control`**: 324 functions
 - **`foc_motor`**: 44 functions
-- **`system`**: 39 functions
+- **`system`**: 35 functions
 - **`startup`**: 20 functions
 - **`flash_crc`**: 16 functions
+- **`stdlib`**: 11 functions
 - **`can`**: 8 functions
 - **`usart_spi`**: 6 functions
-- **`adc`**: 5 functions
-- **`stdlib`**: 5 functions
+- **`adc`**: 3 functions
 
 ## 4. Confirmed Peripheral Usage (Functions Touching Each Peripheral)
 - **`TIM1`**: 13 function(s)
@@ -83,12 +83,12 @@
 | `0x0800AA22` | `SysTick_Handler` | `startup` | Default infinite loop handler (SysTick polled via COUNTFLAG) |
 | `0x0800AA24` | `Default_IRQHandler` | `startup` | Default infinite loop handler for unused IRQs |
 | `0x0800AA28` | `__rt_stackheap_init` | `startup` | Initializes stack/heap bounds from literal pool |
-| `0x0800AA4C` | `rcc_apb2_clock_cmd` | `system` | Enable/disable APB2 peripheral clocks (RCC->APB2ENR) |
-| `0x0800AA70` | `rcc_apb1_clock_cmd` | `system` | Enable/disable APB1 peripheral clocks (RCC->APB1ENR) |
-| `0x0800AA94` | `rcc_apb2_reset_cmd` | `system` | Assert/release APB2 peripheral reset (RCC->APB2RSTR) |
-| `0x0800AAB8` | `rcc_apb1_reset_cmd` | `system` | Assert/release APB1 peripheral reset (RCC->APB1RSTR) |
-| `0x0800AAD6` | `adc_init` | `adc` | Configure ADC CR1/CR2/SQR1 |
-| `0x0800AB1A` | `adc_cmd` | `adc` | Enable or disable ADC (ADON bit in ADC->CR2) |
+| `0x0800AA4C` | `memcpy` | `stdlib` | ARMCC memcpy entry; copies src->dst for n bytes, returns dst [high] |
+| `0x0800AA70` | `memcpy_dst_align_loop` | `stdlib` | INTERIOR of memcpy; dst-aligned fast loop for n>=4 [high] |
+| `0x0800AA94` | `memcpy_src_align_loop` | `stdlib` | INTERIOR of memcpy; src-aligned word-copy loop [high] |
+| `0x0800AAB8` | `memcpy_tail_bytes` | `stdlib` | INTERIOR of memcpy; tail copy of remaining 1-3 bytes [high] |
+| `0x0800AAD6` | `__aeabi_memclr` | `stdlib` | ARMCC memclr(dst, n): TWO args, always zeroes; not C memset(dst, v, n) [high] |
+| `0x0800AB1A` | `__aeabi_memclr4` | `stdlib` | ARMCC memclr4(dst, n): TWO args, word-aligned dst; also a branch target of memclr [high] |
 | `0x0800AD74` | `adc_regular_channel_config` | `adc` | Configure ADC regular sequence channel & sample time |
 | `0x0800ADD8` | `adc_injected_channel_config` | `adc` | Configure ADC injected sequence channel & sample time |
 | `0x0800AE44` | `adc_sw_start_conv_cmd` | `adc` | Trigger software ADC conversion (ADC->CR2) |
@@ -98,9 +98,9 @@
 | `0x080121C8` | `flash_clear_flag` | `flash_crc` | Clear FLASH->SR flags |
 | `0x080121D4` | `flash_erase_page` | `flash_crc` | Erase 1 flash page via FLASH->CR/AR |
 | `0x08012214` | `flash_get_status` | `flash_crc` | Read FLASH->SR busy/error status |
-| `0x0801223E` | `flash_program_halfword` | `flash_crc` | Program 16-bit halfword to Flash via FLASH->CR PG bit |
-| `0x08012264` | `flash_program_word` | `flash_crc` | Program 32-bit word to Flash via two halfword operations |
-| `0x0801228E` | `flash_unlock` | `flash_crc` | Unlock Flash controller (KEYR = 0x45670123 / 0xCDEF89AB) |
+| `0x0801223E` | `flash_lock` | `flash_crc` | Locks flash: sets FLASH->CR LOCK (bit 7) [high] |
+| `0x08012264` | `flash_program_halfword_interior` | `flash_crc` | INTERIOR of flash_program_halfword (0x08012250); not a callable entry [high] |
+| `0x0801228E` | `flash_unlock_interior` | `flash_crc` | INTERIOR of flash_unlock (0x0801228A); not a callable entry [high] |
 | `0x080122A8` | `flash_wait_for_last_operation` | `flash_crc` | Poll flash_get_status with timeout |
 | `0x08013468` | `iwdg_enable` | `system` | Enable Independent Watchdog (IWDG->KR = 0xCCCC) |
 | `0x08013478` | `iwdg_feed` | `system` | Reload Independent Watchdog (IWDG->KR = 0xAAAA) |
@@ -129,13 +129,13 @@
 | Address | Name | Size | Notes |
 |---------|------|------|-------|
 | `0x080231E6` | `lut_battery_soc_mv` | 46 B | Battery voltage/SOC curve (u16 pairs: pct, mV) |
-| `0x080232A4` | `lut_motor_map_1` | 12146 B | Primary motor assist/torque map #1 (pointed to by g_rodata_ptr_table[1]) |
-| `0x08026216` | `lut_motor_map_2` | 10114 B | Primary motor assist/torque map #2 (pointed to by g_rodata_ptr_table[2]) |
-| `0x08028998` | `lut_motor_map_3` | 10114 B | Primary motor assist/torque map #3 (pointed to by g_rodata_ptr_table[3]) |
+| `0x080232A4` | `param_desc_table_global` | 12146 B | 934-entry (13B stride) global/general parameter descriptor table (pid, sram_ptr, min, max, default, flags) |
+| `0x08026216` | `param_desc_table_profile2` | 10114 B | 778-entry (13B stride) Profile 2 parameter descriptor table (0x20004B97..0x200050A3) |
+| `0x08028998` | `param_desc_table_profile1` | 10114 B | 778-entry (13B stride) Profile 1 parameter descriptor table (0x20004689..0x20004B95) |
 | `0x0802B132` | `rodata_0802b132` | 92 B | Referenced by: lut_sub_08018f86 |
 | `0x0802B18E` | `rodata_0802b18e` | 92 B | Referenced by: lut_sub_08018f86 |
 | `0x0802B1EA` | `rodata_0802b1ea` | 68 B | Referenced by: lut_sub_08018f86 |
-| `0x0802B22E` | `lut_motor_map_4` | 10114 B | Primary motor assist/torque map #4 (pointed to by g_rodata_ptr_table[4]) |
+| `0x0802B22E` | `param_desc_table_profile3` | 10114 B | 778-entry (13B stride) Profile 3 parameter descriptor table (0x200050A5..0x200055B1, master flags source for param_apply_rodata_defaults_and_clamp) |
 | `0x0802D9D8` | `rodata_0802d9d8` | 512 B | Referenced by: lut_sub_0801bf5c, lut_sub_0801c108 |
-| `0x0802DBD8` | `lut_motor_map_5` | 10116 B | Primary motor assist/torque map #5 (pointed to by g_rodata_ptr_table[5]) |
+| `0x0802DBD8` | `param_desc_table_profile0` | 10116 B | 778-entry (13B stride) Profile 0 active parameter descriptor table (0x2000417B..0x20004687) |
 | `0x0803035C` | `lut_end_descriptor` | 20 B | Descriptor/table at end of .rodata (pointed to by g_rodata_ptr_table[0]) |

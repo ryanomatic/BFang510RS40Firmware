@@ -2,80 +2,11 @@
 ; Re-generate via: python tools/disassemble.py
 
 ; ===========================================================================
-; Function: rcc_apb2_clock_cmd @ 0x0800AA4C (size=36 bytes, subsystem=system)
-; Note:     Enable/disable APB2 peripheral clocks (RCC->APB2ENR)
-; Callers:  sub_0800d430, sub_0800dd7a, sub_0800f984, sub_08010098, sub_08010658, sub_080106d4, flash_param_sub_080147d4, flash_crc_sub_08015294, usart3_sub_08019974, usart3_sub_0801f8dc, hal_sub_0802266e, sub_08022a2e ...
-; Callees:  0x0800AAB2
-rcc_apb2_clock_cmd:
-  0x0800aa4c: 032a      cmp      r2, #3
-  0x0800aa4e: 40f23080  bls.w    #0x800aab2
-  0x0800aa52: 10f0030c  ands     ip, r0, #3
-  0x0800aa56: 00f01580  beq.w    #0x800aa84
-  0x0800aa5a: 11f8013b  ldrb     r3, [r1], #1
-  0x0800aa5e: bcf1020f  cmp.w    ip, #2
-  0x0800aa62: 6244      add      r2, ip
-  0x0800aa64: 98bf      it       ls
-  0x0800aa66: 11f801cb  ldrbls   ip, [r1], #1
-  0x0800aa6a: 00f8013b  strb     r3, [r0], #1
-  0x0800aa6e: 38bf      it       lo
-
-; ===========================================================================
-; Function: rcc_apb1_clock_cmd @ 0x0800AA70 (size=36 bytes, subsystem=system)
-; Note:     Enable/disable APB1 peripheral clocks (RCC->APB1ENR)
-; Callees:  0x0800AAA2
-rcc_apb1_clock_cmd:
-  0x0800aa70: 11f8013b  ldrb     r3, [r1], #1
-  0x0800aa74: a2f10402  sub.w    r2, r2, #4
-  0x0800aa78: 98bf      it       ls
-  0x0800aa7a: 00f801cb  strbls   ip, [r0], #1
-  0x0800aa7e: 38bf      it       lo
-  0x0800aa80: 00f8013b  strblo   r3, [r0], #1
-  0x0800aa84: 11f00303  ands     r3, r1, #3
-  0x0800aa88: 00f07180  beq.w    #0x800ab6e ; sub_0800ab6e
-  0x0800aa8c: 083a      subs     r2, #8
-  0x0800aa8e: c0f00880  blo.w    #0x800aaa2
-  0x0800aa92: f851      .hword   0xF851 ; raw
-
-; ===========================================================================
-; Function: rcc_apb2_reset_cmd @ 0x0800AA94 (size=36 bytes, subsystem=system)
-; Note:     Assert/release APB2 peripheral reset (RCC->APB2RSTR)
-; Callees:  0x0800AA8E
-rcc_apb2_reset_cmd:
-  0x0800aa94: 043b      subs     r3, #4
-  0x0800aa96: 083a      subs     r2, #8
-  0x0800aa98: 51f804cb  ldr      ip, [r1], #4
-  0x0800aa9c: a0e80810  stm.w    r0!, {r3, ip}
-  0x0800aaa0: f5e7      b        #0x800aa8e
-  0x0800aaa2: 121d      adds     r2, r2, #4
-  0x0800aaa4: 5cbf      itt      pl
-  0x0800aaa6: 51f8043b  ldrpl    r3, [r1], #4
-  0x0800aaaa: 40f8043b  strpl    r3, [r0], #4
-  0x0800aaae: aff30080  nop.w    
-  0x0800aab2: d207      lsls     r2, r2, #0x1f
-  0x0800aab4: 24bf      itt      hs
-  0x0800aab6: f811      .hword   0xF811 ; raw
-
-; ===========================================================================
-; Function: rcc_apb1_reset_cmd @ 0x0800AAB8 (size=30 bytes, subsystem=system)
-; Note:     Assert/release APB1 peripheral reset (RCC->APB1RSTR)
-rcc_apb1_reset_cmd:
-  0x0800aab8: 013b      subs     r3, #1
-  0x0800aaba: 11f801cb  ldrb     ip, [r1], #1
-  0x0800aabe: 48bf      it       mi
-  0x0800aac0: 11f8012b  ldrbmi   r2, [r1], #1
-  0x0800aac4: 24bf      itt      hs
-  0x0800aac6: 00f8013b  strbhs   r3, [r0], #1
-  0x0800aaca: 00f801cb  strbhs   ip, [r0], #1
-  0x0800aace: 48bf      it       mi
-  0x0800aad0: 00f8012b  strbmi   r2, [r0], #1
-  0x0800aad4: 7047      bx       lr
-
-; ===========================================================================
-; Function: hal_sub_080113cc @ 0x080113CC (size=256 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (DMA2)
-; Callers:  foc_sub_08014478, usart3_sub_08019b9e
+; Function: dma_channel_deinit @ 0x080113CC (size=256 bytes, subsystem=system)
+; Note:     DMA channel clear + IFCR reset [med]
+; Callers:  dma_init_adc1_adc3, usart3_dma_tx_setup
 ; Periphs:  DMA2+0x1C, DMA2+0x2F, DMA2+0x30, DMA2+0x44, DMA2+0x58, DMA2+0x8
-hal_sub_080113cc:
+dma_channel_deinit:
   0x080113cc: 0268      ldr      r2, [r0]
   0x080113ce: 4ff6fe73  movw     r3, #0xfffe
   0x080113d2: 1a40      ands     r2, r3
@@ -175,7 +106,7 @@ hal_sub_080113cc:
 ; ===========================================================================
 ; Function: iwdg_enable @ 0x08013468 (size=16 bytes, subsystem=system)
 ; Note:     Enable Independent Watchdog (IWDG->KR = 0xCCCC)
-; Callers:  sub_08016d04
+; Callers:  iwdg_init
 ; Periphs:  IWDG->KR
 iwdg_enable:
   0x08013468: 43f20000  movw     r0, #0x3000
@@ -187,7 +118,7 @@ iwdg_enable:
 ; ===========================================================================
 ; Function: iwdg_feed @ 0x08013478 (size=16 bytes, subsystem=system)
 ; Note:     Reload Independent Watchdog (IWDG->KR = 0xAAAA)
-; Callers:  sub_08016d00, sub_08016d04
+; Callers:  iwdg_feed_thunk, iwdg_init
 ; Periphs:  IWDG->KR
 iwdg_feed:
   0x08013478: 43f20000  movw     r0, #0x3000
@@ -199,7 +130,7 @@ iwdg_feed:
 ; ===========================================================================
 ; Function: iwdg_set_prescaler @ 0x08013488 (size=12 bytes, subsystem=system)
 ; Note:     Write IWDG->PR
-; Callers:  sub_08016d04
+; Callers:  iwdg_init
 ; Periphs:  IWDG->PR
 iwdg_set_prescaler:
   0x08013488: 43f20401  movw     r1, #0x3004
@@ -210,7 +141,7 @@ iwdg_set_prescaler:
 ; ===========================================================================
 ; Function: iwdg_set_reload @ 0x08013494 (size=12 bytes, subsystem=system)
 ; Note:     Write IWDG->RLR
-; Callers:  sub_08016d04
+; Callers:  iwdg_init
 ; Periphs:  IWDG->RLR
 iwdg_set_reload:
   0x08013494: 43f20801  movw     r1, #0x3008
@@ -221,7 +152,7 @@ iwdg_set_reload:
 ; ===========================================================================
 ; Function: iwdg_write_access_cmd @ 0x080134A0 (size=12 bytes, subsystem=system)
 ; Note:     Write IWDG->KR access key
-; Callers:  sub_08016d04
+; Callers:  iwdg_init
 ; Periphs:  IWDG->KR
 iwdg_write_access_cmd:
   0x080134a0: 43f20001  movw     r1, #0x3000
@@ -230,12 +161,12 @@ iwdg_write_access_cmd:
   0x080134aa: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_08015f14 @ 0x08015F14 (size=796 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOB)
+; Function: gpio_input_monitor_tick_a @ 0x08015F14 (size=796 bytes, subsystem=system)
+; Note:     GPIOA/GPIOB input state machine + averaging (fault 0x12) [low]
 ; Callers:  main_state_machine_tick
-; Callees:  sub_080131be, sub_080131c2, 0x08016166, sub_0801646c
+; Callees:  sub_080131be, sub_080131c2, 0x08016166, adc_diff_fault_check
 ; Periphs:  GPIOB->CRL
-hal_sub_08015f14:
+gpio_input_monitor_tick_a:
   0x08015f14: f0b5      push     {r4, r5, r6, r7, lr}
   0x08015f16: 81b0      sub      sp, #4
   0x08015f18: 40f20006  movw     r6, #0
@@ -453,7 +384,7 @@ hal_sub_08015f14:
   0x0801619a: 86f8e600  strb.w   r0, [r6, #0xe6]
   0x0801619e: 1420      movs     r0, #0x14
   0x080161a0: 36e0      b        #0x8016210
-  0x080161a2: 00f063f9  bl       #0x801646c ; sub_0801646c
+  0x080161a2: 00f063f9  bl       #0x801646c ; adc_diff_fault_check
   0x080161a6: 35e0      b        #0x8016214
   0x080161a8: 97f8f212  ldrb.w   r1, [r7, #0x2f2]
   0x080161ac: 0020      movs     r0, #0
@@ -504,11 +435,11 @@ hal_sub_08015f14:
   0x0801622e: f0bd      pop      {r4, r5, r6, r7, pc}
 
 ; ===========================================================================
-; Function: hal_sub_08016864 @ 0x08016864 (size=400 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOA)
-; Callers:  foc_sub_08018dfa
+; Function: gpio_config_table_init_a @ 0x08016864 (size=400 bytes, subsystem=system)
+; Note:     SRAM GPIO descriptor table init (variant A) [low]
+; Callers:  foc_adc_channel_map_select
 ; Periphs:  GPIOA->CRL
-hal_sub_08016864:
+gpio_config_table_init_a:
   0x08016864: 2de9f043  push.w   {r4, r5, r6, r7, r8, sb, lr}
   0x08016868: 40f6ec10  movw     r0, #0x9ec
   0x0801686c: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
@@ -616,11 +547,11 @@ hal_sub_08016864:
   0x080169f0: bde8f083  pop.w    {r4, r5, r6, r7, r8, sb, pc}
 
 ; ===========================================================================
-; Function: hal_sub_080169f4 @ 0x080169F4 (size=414 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOA)
-; Callers:  foc_sub_08018dfa
+; Function: gpio_config_table_init_b @ 0x080169F4 (size=414 bytes, subsystem=system)
+; Note:     SRAM GPIO descriptor table init (variant B) [low]
+; Callers:  foc_adc_channel_map_select
 ; Periphs:  GPIOA->CRL
-hal_sub_080169f4:
+gpio_config_table_init_b:
   0x080169f4: 2de9f043  push.w   {r4, r5, r6, r7, r8, sb, lr}
   0x080169f8: 40f6ec10  movw     r0, #0x9ec
   0x080169fc: c2f20000  movt     r0, #0x2000 ; =0x200009EC (g_hw_state)
@@ -731,21 +662,21 @@ hal_sub_080169f4:
   0x08016b8e: bde8f083  pop.w    {r4, r5, r6, r7, r8, sb, pc}
 
 ; ===========================================================================
-; Function: hal_sub_08016b92 @ 0x08016B92 (size=200 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOB)
+; Function: gpio_afio_alt_init @ 0x08016B92 (size=200 bytes, subsystem=system)
+; Note:     GPIO/AFIO alternate-function pin init [med]
 ; Callers:  system_app_init
-; Callees:  sub_08013080, sub_0801313c, sub_080131be, sub_080131c2, hal_sub_0801aa98
+; Callees:  hal_gpio_config_apply, afio_pin_remap_config, sub_080131be, sub_080131c2, rcc_apb2enr_clock_cmd
 ; Periphs:  GPIOB->CRL
-hal_sub_08016b92:
+gpio_afio_alt_init:
   0x08016b92: 70b5      push     {r4, r5, r6, lr}
   0x08016b94: 82b0      sub      sp, #8
   0x08016b96: 3d20      movs     r0, #0x3d
   0x08016b98: 0121      movs     r1, #1
-  0x08016b9a: 03f07dff  bl       #0x801aa98 ; hal_sub_0801aa98
+  0x08016b9a: 03f07dff  bl       #0x801aa98 ; rcc_apb2enr_clock_cmd
   0x08016b9e: 40f20020  movw     r0, #0x200
   0x08016ba2: c0f23000  movt     r0, #0x30 ; =0x00300200
   0x08016ba6: 0121      movs     r1, #1
-  0x08016ba8: fcf7c8fa  bl       #0x801313c ; sub_0801313c
+  0x08016ba8: fcf7c8fa  bl       #0x801313c ; afio_pin_remap_config
   0x08016bac: 1020      movs     r0, #0x10
   0x08016bae: 40f60044  movw     r4, #0xc00
   0x08016bb2: c1f20300  movt     r0, #0x1003
@@ -757,7 +688,7 @@ hal_sub_08016b92:
   0x08016bc4: 01ad      add      r5, sp, #4
   0x08016bc6: 2046      mov      r0, r4
   0x08016bc8: 2946      mov      r1, r5
-  0x08016bca: fcf759fa  bl       #0x8013080 ; sub_08013080
+  0x08016bca: fcf759fa  bl       #0x8013080 ; hal_gpio_config_apply
   0x08016bce: 40f20070  movw     r0, #0x700
   0x08016bd2: c1f20300  movt     r0, #0x1003 ; =0x10030700
   0x08016bd6: a4f58066  sub.w    r6, r4, #0x400
@@ -773,7 +704,7 @@ hal_sub_08016b92:
   0x08016bf6: fcf7e2fa  bl       #0x80131be ; sub_080131be
   0x08016bfa: 3046      mov      r0, r6
   0x08016bfc: 2946      mov      r1, r5
-  0x08016bfe: fcf73ffa  bl       #0x8013080 ; sub_08013080
+  0x08016bfe: fcf73ffa  bl       #0x8013080 ; hal_gpio_config_apply
   0x08016c02: 4ef20000  movw     r0, #0xe000
   0x08016c06: c1f20300  movt     r0, #0x1003 ; =0x1003E000
   0x08016c0a: 0190      str      r0, [sp, #4]
@@ -788,7 +719,7 @@ hal_sub_08016b92:
   0x08016c26: fcf7ccfa  bl       #0x80131c2 ; sub_080131c2
   0x08016c2a: 2046      mov      r0, r4
   0x08016c2c: 2946      mov      r1, r5
-  0x08016c2e: fcf727fa  bl       #0x8013080 ; sub_08013080
+  0x08016c2e: fcf727fa  bl       #0x8013080 ; hal_gpio_config_apply
   0x08016c32: 02b0      add      sp, #8
   0x08016c34: 70bd      pop      {r4, r5, r6, pc}
   0x08016c36: 40f6ec10  movw     r0, #0x9ec
@@ -804,12 +735,12 @@ hal_sub_08016b92:
   0x08016c58: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_08016f48 @ 0x08016F48 (size=1578 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOB)
+; Function: gpio_input_state_machine_a @ 0x08016F48 (size=1578 bytes, subsystem=system)
+; Note:     Analog/digital input monitor state machine (10ms slot 8) [low]
 ; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
-; Callees:  sub_080131c2, sub_080131d2, 0x080172AC, 0x080172C8, 0x080172D0, 0x0801730A, 0x08017324, 0x0801732C, 0x08017334, 0x08017350, 0x08017372, 0x08017388 ...
+; Callees:  sub_080131c2, hal_gpio_output_write, 0x080172AC, 0x080172C8, 0x080172D0, 0x0801730A, 0x08017324, 0x0801732C, 0x08017334, 0x08017350, 0x08017372, 0x08017388 ...
 ; Periphs:  GPIOB->CRL
-hal_sub_08016f48:
+gpio_input_state_machine_a:
   0x08016f48: 2de9f04f  push.w   {r4, r5, r6, r7, r8, sb, sl, fp, lr}
   0x08016f4c: 85b0      sub      sp, #0x14
   0x08016f4e: 40f6ec17  movw     r7, #0x9ec
@@ -941,7 +872,7 @@ hal_sub_08016f48:
   0x080170c8: b7f85c12  ldrh.w   r1, [r7, #0x25c]
   0x080170cc: b2fa82f2  clz      r2, r2
   0x080170d0: 5209      lsrs     r2, r2, #5
-  0x080170d2: fcf77ef8  bl       #0x80131d2 ; sub_080131d2
+  0x080170d2: fcf77ef8  bl       #0x80131d2 ; hal_gpio_output_write
   0x080170d6: 40f60040  movw     r0, #0xc00
   0x080170da: c4f20100  movt     r0, #0x4001 ; =0x40010C00 (GPIOB->CRL)
   0x080170de: 1021      movs     r1, #0x10
@@ -1203,7 +1134,7 @@ hal_sub_08016f48:
   0x080173d0: b7f85c12  ldrh.w   r1, [r7, #0x25c]
   0x080173d4: b2fa82f2  clz      r2, r2
   0x080173d8: 5209      lsrs     r2, r2, #5
-  0x080173da: fbf7fafe  bl       #0x80131d2 ; sub_080131d2
+  0x080173da: fbf7fafe  bl       #0x80131d2 ; hal_gpio_output_write
   0x080173de: 0e20      movs     r0, #0xe
   0x080173e0: 89f84600  strb.w   r0, [sb, #0x46]
   0x080173e4: 99f87200  ldrb.w   r0, [sb, #0x72]
@@ -1239,7 +1170,7 @@ hal_sub_08016f48:
   0x08017448: d7f85802  ldr.w    r0, [r7, #0x258]
   0x0801744c: b7f85c12  ldrh.w   r1, [r7, #0x25c]
   0x08017450: 97f85f22  ldrb.w   r2, [r7, #0x25f]
-  0x08017454: fbf7bdfe  bl       #0x80131d2 ; sub_080131d2
+  0x08017454: fbf7bdfe  bl       #0x80131d2 ; hal_gpio_output_write
   0x08017458: 1420      movs     r0, #0x14
   0x0801745a: c1e7      b        #0x80173e0
   0x0801745c: 8a46      mov      sl, r1
@@ -1343,12 +1274,12 @@ hal_sub_08016f48:
   0x08017570: 38e7      b        #0x80173e4
 
 ; ===========================================================================
-; Function: hal_sub_08017990 @ 0x08017990 (size=1138 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOA)
+; Function: gpio_input_state_machine_b @ 0x08017990 (size=1138 bytes, subsystem=system)
+; Note:     GPIOA analog-input monitor, 8-bit fault mask (fault 0x13) [low]
 ; Callers:  main_state_machine_tick
-; Callees:  sub_080131be, sub_080131c2, sub_0801646c
+; Callees:  sub_080131be, sub_080131c2, adc_diff_fault_check
 ; Periphs:  GPIOA->CRL
-hal_sub_08017990:
+gpio_input_state_machine_b:
   0x08017990: 2de9f041  push.w   {r4, r5, r6, r7, r8, lr}
   0x08017994: 43f2b455  movw     r5, #0x35b4
   0x08017998: c2f20005  movt     r5, #0x2000 ; =0x200035B4 (g_bss_200035b4)
@@ -1514,7 +1445,7 @@ hal_sub_08017990:
   0x08017b42: 80f02a81  bhs.w    #0x8017d9a
   0x08017b46: 501c      adds     r0, r2, #1
   0x08017b48: 6877      strb     r0, [r5, #0x1d]
-  0x08017b4a: fef78ffc  bl       #0x801646c ; sub_0801646c
+  0x08017b4a: fef78ffc  bl       #0x801646c ; adc_diff_fault_check
   0x08017b4e: a87b      ldrb     r0, [r5, #0xe]
   0x08017b50: 40e1      b        #0x8017dd4
   0x08017b52: 40f60004  movw     r4, #0x800
@@ -1765,12 +1696,12 @@ hal_sub_08017990:
   0x08017e00: e8e7      b        #0x8017dd4
 
 ; ===========================================================================
-; Function: hal_sub_080182c4 @ 0x080182C4 (size=178 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (TIM5)
-; Callers:  foc_sub_08013af0
+; Function: tim5_capture_tick @ 0x080182C4 (size=178 bytes, subsystem=system)
+; Note:     TIM5 input-capture speed/fault tick [med]
+; Callers:  foc_isr_task_angle_speed
 ; Callees:  0x08018342, 0x0801836E, tim_clear_it_pending_bit, sub_0801b9e0, sub_0801b9e4, tim_get_it_status
 ; Periphs:  TIM5+0x0
-hal_sub_080182c4:
+tim5_capture_tick:
   0x080182c4: 70b5      push     {r4, r5, r6, lr}
   0x080182c6: 40f60044  movw     r4, #0xc00
   0x080182ca: c4f20004  movt     r4, #0x4000 ; =0x40000C00 (TIM5+0x0)
@@ -1843,17 +1774,17 @@ hal_sub_080182c4:
   0x08018374: 70bd      pop      {r4, r5, r6, pc}
 
 ; ===========================================================================
-; Function: hal_sub_08018376 @ 0x08018376 (size=180 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOA)
+; Function: gpioa_timer_pin_init @ 0x08018376 (size=180 bytes, subsystem=system)
+; Note:     GPIOA pin + timer-base init [med]
 ; Callers:  main_state_machine_tick
-; Callees:  sub_08013080, sub_0801312c, sub_080131c6, 0x08018408, hal_sub_0801aa98
+; Callees:  hal_gpio_config_apply, sub_0801312c, sub_080131c6, 0x08018408, rcc_apb2enr_clock_cmd
 ; Periphs:  GPIOA->CRL
-hal_sub_08018376:
+gpioa_timer_pin_init:
   0x08018376: b0b5      push     {r4, r5, r7, lr}
   0x08018378: 82b0      sub      sp, #8
   0x0801837a: 0d20      movs     r0, #0xd
   0x0801837c: 0121      movs     r1, #1
-  0x0801837e: 02f08bfb  bl       #0x801aa98 ; hal_sub_0801aa98
+  0x0801837e: 02f08bfb  bl       #0x801aa98 ; rcc_apb2enr_clock_cmd
   0x08018382: 01ac      add      r4, sp, #4
   0x08018384: 2046      mov      r0, r4
   0x08018386: faf71eff  bl       #0x80131c6 ; sub_080131c6
@@ -1864,7 +1795,7 @@ hal_sub_08018376:
   0x0801839a: 0190      str      r0, [sp, #4]
   0x0801839c: 2846      mov      r0, r5
   0x0801839e: 2146      mov      r1, r4
-  0x080183a0: faf76efe  bl       #0x8013080 ; sub_08013080
+  0x080183a0: faf76efe  bl       #0x8013080 ; hal_gpio_config_apply
   0x080183a4: 2046      mov      r0, r4
   0x080183a6: faf70eff  bl       #0x80131c6 ; sub_080131c6
   0x080183aa: 4ef20000  movw     r0, #0xe000
@@ -1872,7 +1803,7 @@ hal_sub_08018376:
   0x080183b2: 0190      str      r0, [sp, #4]
   0x080183b4: 05f58060  add.w    r0, r5, #0x400
   0x080183b8: 2146      mov      r1, r4
-  0x080183ba: faf761fe  bl       #0x8013080 ; sub_08013080
+  0x080183ba: faf761fe  bl       #0x8013080 ; hal_gpio_config_apply
   0x080183be: 2846      mov      r0, r5
   0x080183c0: 4ff4e061  mov.w    r1, #0x700
   0x080183c4: faf7b2fe  bl       #0x801312c ; sub_0801312c
@@ -1929,17 +1860,17 @@ systick_check_countflag:
   0x08018f80: 02f080bf  b.w      #0x801be84
 
 ; ===========================================================================
-; Function: hal_sub_080194dc @ 0x080194DC (size=180 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOB)
-; Callers:  foc_sub_08018dfa, system_app_init
-; Callees:  sub_08013080, sub_0801313c, sub_080131be, hal_sub_0801aa68, sub_0801b700, sub_0801b752, spi_sub_0801b77c, sub_0801b9dc, foc_sub_0801bd30, sub_0801bd8e, foc_sub_0801be8e
+; Function: tim2_ch4_pwm_init @ 0x080194DC (size=180 bytes, subsystem=system)
+; Note:     TIM2 CH4 PWM output on PB11 with pin remap (not SPI1) [high]
+; Callers:  foc_adc_channel_map_select, system_app_init
+; Callees:  hal_gpio_config_apply, afio_pin_remap_config, sub_080131be, rcc_apb1enr_clock_cmd, sub_0801b700, sub_0801b752, rcc_reset_by_periph_base, sub_0801b9dc, tim_oc4_init, sub_0801bd8e, tim_timebase_init
 ; Periphs:  GPIOB->CRL
-hal_sub_080194dc:
+tim2_ch4_pwm_init:
   0x080194dc: 10b5      push     {r4, lr}
   0x080194de: 88b0      sub      sp, #0x20
   0x080194e0: 0120      movs     r0, #1
   0x080194e2: 0121      movs     r1, #1
-  0x080194e4: 01f0c0fa  bl       #0x801aa68 ; hal_sub_0801aa68
+  0x080194e4: 01f0c0fa  bl       #0x801aa68 ; rcc_apb1enr_clock_cmd
   0x080194e8: 40f60000  movw     r0, #0x800
   0x080194ec: 40f60044  movw     r4, #0xc00
   0x080194f0: c1f60300  movt     r0, #0x1803 ; =0x18030800
@@ -1950,13 +1881,13 @@ hal_sub_080194dc:
   0x08019500: f9f75dfe  bl       #0x80131be ; sub_080131be
   0x08019504: 07a9      add      r1, sp, #0x1c
   0x08019506: 2046      mov      r0, r4
-  0x08019508: f9f7bafd  bl       #0x8013080 ; sub_08013080
+  0x08019508: f9f7bafd  bl       #0x8013080 ; hal_gpio_config_apply
   0x0801950c: 40f20030  movw     r0, #0x300
   0x08019510: c0f21800  movt     r0, #0x18 ; =0x00180300
   0x08019514: 0121      movs     r1, #1
-  0x08019516: f9f711fe  bl       #0x801313c ; sub_0801313c
+  0x08019516: f9f711fe  bl       #0x801313c ; afio_pin_remap_config
   0x0801951a: 4ff08040  mov.w    r0, #0x40000000
-  0x0801951e: 02f02df9  bl       #0x801b77c ; spi_sub_0801b77c
+  0x0801951e: 02f02df9  bl       #0x801b77c ; rcc_reset_by_periph_base
   0x08019522: 6b20      movs     r0, #0x6b
   0x08019524: adf80000  strh.w   r0, [sp]
   0x08019528: 4ff0d950  mov.w    r0, #0x1b200000
@@ -1965,7 +1896,7 @@ hal_sub_080194dc:
   0x08019532: 6946      mov      r1, sp
   0x08019534: 4ff08040  mov.w    r0, #0x40000000
   0x08019538: adf80640  strh.w   r4, [sp, #6]
-  0x0801953c: 02f0a7fc  bl       #0x801be8e ; foc_sub_0801be8e
+  0x0801953c: 02f0a7fc  bl       #0x801be8e ; tim_timebase_init
   0x08019540: 7020      movs     r0, #0x70
   0x08019542: c0f20100  movt     r0, #1
   0x08019546: 0390      str      r0, [sp, #0xc]
@@ -1976,7 +1907,7 @@ hal_sub_080194dc:
   0x08019554: adf81400  strh.w   r0, [sp, #0x14]
   0x08019558: 4ff08040  mov.w    r0, #0x40000000
   0x0801955c: adf81240  strh.w   r4, [sp, #0x12]
-  0x08019560: 02f0e6fb  bl       #0x801bd30 ; foc_sub_0801bd30
+  0x08019560: 02f0e6fb  bl       #0x801bd30 ; tim_oc4_init
   0x08019564: 4ff08040  mov.w    r0, #0x40000000
   0x08019568: 0121      movs     r1, #1
   0x0801956a: 02f037fa  bl       #0x801b9dc ; sub_0801b9dc
@@ -1993,18 +1924,18 @@ hal_sub_080194dc:
   0x0801958e: 10bd      pop      {r4, pc}
 
 ; ===========================================================================
-; Function: hal_sub_08019590 @ 0x08019590 (size=190 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (TIM3)
+; Function: tim3_pwm_input_init @ 0x08019590 (size=190 bytes, subsystem=system)
+; Note:     TIM3 PWM-input capture on PA7 (not SPI2) [high]
 ; Callers:  sub_0801979e
-; Callees:  sub_08013080, hal_sub_0801aa68, tim_clear_it_pending_bit, sub_0801b752, spi_sub_0801b77c, sub_0801bb84, sub_0801bda8, sub_0801be38, sub_0801be44, sub_0801be54, sub_0801be64, sub_0801be8a ...
+; Callees:  hal_gpio_config_apply, rcc_apb1enr_clock_cmd, tim_clear_it_pending_bit, sub_0801b752, rcc_reset_by_periph_base, sub_0801bb84, tim_pwm_input_config, sub_0801be38, sub_0801be44, sub_0801be54, sub_0801be64, sub_0801be8a ...
 ; Periphs:  TIM3+0x0
-hal_sub_08019590:
+tim3_pwm_input_init:
   0x08019590: f0b5      push     {r4, r5, r6, r7, lr}
   0x08019592: 87b0      sub      sp, #0x1c
   0x08019594: 0220      movs     r0, #2
   0x08019596: 0121      movs     r1, #1
   0x08019598: 0126      movs     r6, #1
-  0x0801959a: 01f065fa  bl       #0x801aa68 ; hal_sub_0801aa68
+  0x0801959a: 01f065fa  bl       #0x801aa68 ; rcc_apb1enr_clock_cmd
   0x0801959e: 40f20044  movw     r4, #0x400
   0x080195a2: 8020      movs     r0, #0x80
   0x080195a4: c4f20004  movt     r4, #0x4000 ; =0x40000400 (TIM3+0x0)
@@ -2013,9 +1944,9 @@ hal_sub_08019590:
   0x080195ae: 04f58230  add.w    r0, r4, #0x10400
   0x080195b2: 6946      mov      r1, sp
   0x080195b4: 8df80370  strb.w   r7, [sp, #3]
-  0x080195b8: f9f762fd  bl       #0x8013080 ; sub_08013080
+  0x080195b8: f9f762fd  bl       #0x8013080 ; hal_gpio_config_apply
   0x080195bc: 2046      mov      r0, r4
-  0x080195be: 02f0ddf8  bl       #0x801b77c ; spi_sub_0801b77c
+  0x080195be: 02f0ddf8  bl       #0x801b77c ; rcc_reset_by_periph_base
   0x080195c2: 208c      ldrh     r0, [r4, #0x20]
   0x080195c4: 04ad      add      r5, sp, #0x10
   0x080195c6: 20f00100  bic      r0, r0, #1
@@ -2028,7 +1959,7 @@ hal_sub_08019590:
   0x080195da: 0490      str      r0, [sp, #0x10]
   0x080195dc: 2046      mov      r0, r4
   0x080195de: 2946      mov      r1, r5
-  0x080195e0: 02f055fc  bl       #0x801be8e ; foc_sub_0801be8e
+  0x080195e0: 02f055fc  bl       #0x801be8e ; tim_timebase_init
   0x080195e4: 01ad      add      r5, sp, #4
   0x080195e6: 2846      mov      r0, r5
   0x080195e8: 02f0ccfa  bl       #0x801bb84 ; sub_0801bb84
@@ -2038,7 +1969,7 @@ hal_sub_08019590:
   0x080195f4: 2946      mov      r1, r5
   0x080195f6: 0197      str      r7, [sp, #4]
   0x080195f8: adf80860  strh.w   r6, [sp, #8]
-  0x080195fc: 02f0d4fb  bl       #0x801bda8 ; sub_0801bda8
+  0x080195fc: 02f0d4fb  bl       #0x801bda8 ; tim_pwm_input_config
   0x08019600: 2046      mov      r0, r4
   0x08019602: 6021      movs     r1, #0x60
   0x08019604: 02f018fc  bl       #0x801be38 ; sub_0801be38
@@ -2070,18 +2001,18 @@ hal_sub_08019590:
   0x0801964c: f0bd      pop      {r4, r5, r6, r7, pc}
 
 ; ===========================================================================
-; Function: hal_sub_0801964e @ 0x0801964E (size=190 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (TIM5)
+; Function: tim5_pwm_input_init @ 0x0801964E (size=190 bytes, subsystem=system)
+; Note:     TIM5 PWM-input capture on PA1 [high]
 ; Callers:  system_app_init
-; Callees:  sub_08013080, hal_sub_0801aa68, tim_clear_it_pending_bit, sub_0801b752, spi_sub_0801b77c, sub_0801bb84, sub_0801bda8, sub_0801be38, sub_0801be44, sub_0801be54, sub_0801be64, sub_0801be8a ...
+; Callees:  hal_gpio_config_apply, rcc_apb1enr_clock_cmd, tim_clear_it_pending_bit, sub_0801b752, rcc_reset_by_periph_base, sub_0801bb84, tim_pwm_input_config, sub_0801be38, sub_0801be44, sub_0801be54, sub_0801be64, sub_0801be8a ...
 ; Periphs:  TIM5+0x0
-hal_sub_0801964e:
+tim5_pwm_input_init:
   0x0801964e: f0b5      push     {r4, r5, r6, r7, lr}
   0x08019650: 87b0      sub      sp, #0x1c
   0x08019652: 0820      movs     r0, #8
   0x08019654: 0121      movs     r1, #1
   0x08019656: 0126      movs     r6, #1
-  0x08019658: 01f006fa  bl       #0x801aa68 ; hal_sub_0801aa68
+  0x08019658: 01f006fa  bl       #0x801aa68 ; rcc_apb1enr_clock_cmd
   0x0801965c: 40f60044  movw     r4, #0xc00
   0x08019660: 0220      movs     r0, #2
   0x08019662: c4f20004  movt     r4, #0x4000 ; =0x40000C00 (TIM5+0x0)
@@ -2090,9 +2021,9 @@ hal_sub_0801964e:
   0x0801966c: 04f57c40  add.w    r0, r4, #0xfc00
   0x08019670: 6946      mov      r1, sp
   0x08019672: 8df80370  strb.w   r7, [sp, #3]
-  0x08019676: f9f703fd  bl       #0x8013080 ; sub_08013080
+  0x08019676: f9f703fd  bl       #0x8013080 ; hal_gpio_config_apply
   0x0801967a: 2046      mov      r0, r4
-  0x0801967c: 02f07ef8  bl       #0x801b77c ; spi_sub_0801b77c
+  0x0801967c: 02f07ef8  bl       #0x801b77c ; rcc_reset_by_periph_base
   0x08019680: 208c      ldrh     r0, [r4, #0x20]
   0x08019682: 04ad      add      r5, sp, #0x10
   0x08019684: 20f00100  bic      r0, r0, #1
@@ -2105,7 +2036,7 @@ hal_sub_0801964e:
   0x08019698: 0490      str      r0, [sp, #0x10]
   0x0801969a: 2046      mov      r0, r4
   0x0801969c: 2946      mov      r1, r5
-  0x0801969e: 02f0f6fb  bl       #0x801be8e ; foc_sub_0801be8e
+  0x0801969e: 02f0f6fb  bl       #0x801be8e ; tim_timebase_init
   0x080196a2: 01ad      add      r5, sp, #4
   0x080196a4: 2846      mov      r0, r5
   0x080196a6: 02f06dfa  bl       #0x801bb84 ; sub_0801bb84
@@ -2115,7 +2046,7 @@ hal_sub_0801964e:
   0x080196b2: 2946      mov      r1, r5
   0x080196b4: 0197      str      r7, [sp, #4]
   0x080196b6: adf80860  strh.w   r6, [sp, #8]
-  0x080196ba: 02f075fb  bl       #0x801bda8 ; sub_0801bda8
+  0x080196ba: 02f075fb  bl       #0x801bda8 ; tim_pwm_input_config
   0x080196be: 2046      mov      r0, r4
   0x080196c0: 6021      movs     r1, #0x60
   0x080196c2: 02f0b9fb  bl       #0x801be38 ; sub_0801be38
@@ -2218,12 +2149,12 @@ torque_sensor_hw_read:
   0x08019890: 70bd      pop      {r4, r5, r6, pc}
 
 ; ===========================================================================
-; Function: hal_sub_08019920 @ 0x08019920 (size=84 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOC)
-; Callers:  usart3_sub_08019974
-; Callees:  sub_08013080, sub_0801313c, sub_0801bff4
+; Function: usart3_deinit_pins @ 0x08019920 (size=84 bytes, subsystem=system)
+; Note:     Disables USART3, reconfigures PC10/PC11, removes pin remap [high]
+; Callers:  usart3_tx_frame
+; Callees:  hal_gpio_config_apply, afio_pin_remap_config, sub_0801bff4
 ; Periphs:  GPIOC->CRL
-hal_sub_08019920:
+usart3_deinit_pins:
   0x08019920: 70b5      push     {r4, r5, r6, lr}
   0x08019922: 82b0      sub      sp, #8
   0x08019924: 41f20004  movw     r4, #0x1000
@@ -2238,27 +2169,27 @@ hal_sub_08019920:
   0x08019942: 2046      mov      r0, r4
   0x08019944: 2946      mov      r1, r5
   0x08019946: 8df80760  strb.w   r6, [sp, #7]
-  0x0801994a: f9f799fb  bl       #0x8013080 ; sub_08013080
+  0x0801994a: f9f799fb  bl       #0x8013080 ; hal_gpio_config_apply
   0x0801994e: 4ff40060  mov.w    r0, #0x800
   0x08019952: adf80400  strh.w   r0, [sp, #4]
   0x08019956: 2046      mov      r0, r4
   0x08019958: 2946      mov      r1, r5
   0x0801995a: 8df80760  strb.w   r6, [sp, #7]
-  0x0801995e: f9f78ffb  bl       #0x8013080 ; sub_08013080
+  0x0801995e: f9f78ffb  bl       #0x8013080 ; hal_gpio_config_apply
   0x08019962: 1020      movs     r0, #0x10
   0x08019964: c0f21400  movt     r0, #0x14
   0x08019968: 0021      movs     r1, #0
-  0x0801996a: f9f7e7fb  bl       #0x801313c ; sub_0801313c
+  0x0801996a: f9f7e7fb  bl       #0x801313c ; afio_pin_remap_config
   0x0801996e: 02b0      add      sp, #8
   0x08019970: 70bd      pop      {r4, r5, r6, pc}
   0x08019972: 0000      movs     r0, r0
 
 ; ===========================================================================
-; Function: hal_sub_0801a576 @ 0x0801A576 (size=94 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (NVIC, SCB)
-; Callers:  foc_sub_0801806e
+; Function: nvic_irq_enable @ 0x0801A576 (size=94 bytes, subsystem=system)
+; Note:     NVIC IRQ enable + priority-byte config [high]
+; Callers:  tim1_pwm_init
 ; Periphs:  NVIC+0x0, SCB->AIRCR
-hal_sub_0801a576:
+nvic_irq_enable:
   0x0801a576: 10b5      push     {r4, lr}
   0x0801a578: c178      ldrb     r1, [r0, #3]
   0x0801a57a: 0029      cmp      r1, #0
@@ -2293,11 +2224,11 @@ hal_sub_0801a576:
   0x0801a5d2: 10bd      pop      {r4, pc}
 
 ; ===========================================================================
-; Function: hal_sub_0801a5d4 @ 0x0801A5D4 (size=20 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (SCB)
+; Function: scb_aircr_write @ 0x0801A5D4 (size=20 bytes, subsystem=system)
+; Note:     SCB AIRCR priority-group write (VECTKEY) [high]
 ; Callers:  system_app_init
 ; Periphs:  SCB->AIRCR
-hal_sub_0801a5d4:
+scb_aircr_write:
   0x0801a5d4: 40f08060  orr      r0, r0, #0x4000000
   0x0801a5d8: 4ef60c51  movw     r1, #0xed0c
   0x0801a5dc: 40f0fd70  orr      r0, r0, #0x1fa0000
@@ -2306,11 +2237,11 @@ hal_sub_0801a5d4:
   0x0801a5e6: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801a5e8 @ 0x0801A5E8 (size=24 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (SCB)
+; Function: scb_vtor_write @ 0x0801A5E8 (size=24 bytes, subsystem=system)
+; Note:     SCB VTOR table-address write [high]
 ; Callers:  system_app_init
 ; Periphs:  SCB->VTOR
-hal_sub_0801a5e8:
+scb_vtor_write:
   0x0801a5e8: 4ff68072  movw     r2, #0xff80
   0x0801a5ec: c1f6ff72  movt     r2, #0x1fff ; =0x1FFFFF80
   0x0801a5f0: 1140      ands     r1, r2
@@ -2321,11 +2252,11 @@ hal_sub_0801a5e8:
   0x0801a5fe: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801aa3c @ 0x0801AA3C (size=20 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
-; Callers:  foc_sub_08013628
+; Function: rcc_adc_prescaler_config @ 0x0801AA3C (size=20 bytes, subsystem=system)
+; Note:     Writes RCC CFGR ADCPRE (bits 14-15) [high]
+; Callers:  adc_init_all
 ; Periphs:  RCC->CFGR
-hal_sub_0801aa3c:
+rcc_adc_prescaler_config:
   0x0801aa3c: 41f20401  movw     r1, #0x1004
   0x0801aa40: c4f20201  movt     r1, #0x4002 ; =0x40021004 (RCC->CFGR)
   0x0801aa44: 0a68      ldr      r2, [r1]
@@ -2337,7 +2268,7 @@ hal_sub_0801aa3c:
 ; ===========================================================================
 ; Function: rcc_ahb_clock_cmd @ 0x0801AA50 (size=24 bytes, subsystem=system)
 ; Note:     Enable/disable AHB peripheral clocks (RCC->AHBENR)
-; Callers:  crc_hw_init_reset, foc_sub_08014478, usart3_sub_08019b9e
+; Callers:  crc_hw_init_reset, dma_init_adc1_adc3, usart3_dma_tx_setup
 ; Periphs:  RCC->AHBENR
 rcc_ahb_clock_cmd:
   0x0801aa50: 0029      cmp      r1, #0
@@ -2351,11 +2282,11 @@ rcc_ahb_clock_cmd:
   0x0801aa66: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801aa68 @ 0x0801AA68 (size=24 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
-; Callers:  can_sub_0801416e, hal_sub_080194dc, hal_sub_08019590, hal_sub_0801964e, usart3_sub_08019892
+; Function: rcc_apb1enr_clock_cmd @ 0x0801AA68 (size=24 bytes, subsystem=system)
+; Note:     RCC APB1ENR clock gate [high]
+; Callers:  can_init, tim2_ch4_pwm_init, tim3_pwm_input_init, tim5_pwm_input_init, usart3_init_9600
 ; Periphs:  RCC->APB1ENR
-hal_sub_0801aa68:
+rcc_apb1enr_clock_cmd:
   0x0801aa68: 0029      cmp      r1, #0
   0x0801aa6a: 41f21c01  movw     r1, #0x101c
   0x0801aa6e: c4f20201  movt     r1, #0x4002 ; =0x4002101C (RCC->APB1ENR)
@@ -2367,11 +2298,11 @@ hal_sub_0801aa68:
   0x0801aa7e: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801aa80 @ 0x0801AA80 (size=24 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
-; Callers:  can_sub_0800f63a, spi_sub_0801b77c
+; Function: rcc_apb1rstr_reset_cmd @ 0x0801AA80 (size=24 bytes, subsystem=system)
+; Note:     RCC APB1RSTR peripheral reset [high]
+; Callers:  can_reset_pulse, rcc_reset_by_periph_base
 ; Periphs:  RCC->APB1RSTR
-hal_sub_0801aa80:
+rcc_apb1rstr_reset_cmd:
   0x0801aa80: 0029      cmp      r1, #0
   0x0801aa82: 41f21001  movw     r1, #0x1010
   0x0801aa86: c4f20201  movt     r1, #0x4002 ; =0x40021010 (RCC->APB1RSTR)
@@ -2383,11 +2314,11 @@ hal_sub_0801aa80:
   0x0801aa96: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801aa98 @ 0x0801AA98 (size=24 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
-; Callers:  foc_sub_08013628, can_sub_0801416e, hal_sub_08016b92, foc_sub_0801806e, hal_sub_08018376, foc_sub_0801970c
+; Function: rcc_apb2enr_clock_cmd @ 0x0801AA98 (size=24 bytes, subsystem=system)
+; Note:     RCC APB2ENR clock gate [high]
+; Callers:  adc_init_all, can_init, gpio_afio_alt_init, tim1_pwm_init, gpioa_timer_pin_init, tim8_encoder_init
 ; Periphs:  RCC->APB2ENR
-hal_sub_0801aa98:
+rcc_apb2enr_clock_cmd:
   0x0801aa98: 0029      cmp      r1, #0
   0x0801aa9a: 41f21801  movw     r1, #0x1018
   0x0801aa9e: c4f20201  movt     r1, #0x4002 ; =0x40021018 (RCC->APB2ENR)
@@ -2399,11 +2330,11 @@ hal_sub_0801aa98:
   0x0801aaae: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801aab0 @ 0x0801AAB0 (size=24 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
-; Callers:  foc_sub_0800ac70, spi_sub_0801b77c
+; Function: rcc_apb2rstr_reset_cmd @ 0x0801AAB0 (size=24 bytes, subsystem=system)
+; Note:     RCC APB2RSTR peripheral reset [high]
+; Callers:  adc_reset_pulse, rcc_reset_by_periph_base
 ; Periphs:  RCC->APB2RSTR
-hal_sub_0801aab0:
+rcc_apb2rstr_reset_cmd:
   0x0801aab0: 0029      cmp      r1, #0
   0x0801aab2: 41f20c01  movw     r1, #0x100c
   0x0801aab6: c4f20201  movt     r1, #0x4002 ; =0x4002100C (RCC->APB2RSTR)
@@ -2415,22 +2346,22 @@ hal_sub_0801aab0:
   0x0801aac6: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801aac8 @ 0x0801AAC8 (size=12 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
+; Function: rcc_cir_byte_write @ 0x0801AAC8 (size=12 bytes, subsystem=system)
+; Note:     RCC byte-register write [low]
 ; Callers:  NMI_Handler
 ; Periphs:  RCC+0xA
-hal_sub_0801aac8:
+rcc_cir_byte_write:
   0x0801aac8: 41f20a01  movw     r1, #0x100a
   0x0801aacc: c4f20201  movt     r1, #0x4002 ; =0x4002100A (RCC+0xA)
   0x0801aad0: 0870      strb     r0, [r1]
   0x0801aad2: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801aad4 @ 0x0801AAD4 (size=182 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
-; Callers:  usart1_sub_0801c04e
+; Function: system_core_clock_update @ 0x0801AAD4 (size=182 bytes, subsystem=system)
+; Note:     SystemCoreClock/APB tree calculator [high]
+; Callers:  usart_init_generic
 ; Periphs:  RCC->CFGR
-hal_sub_0801aad4:
+system_core_clock_update:
   0x0801aad4: 41f2040c  movw     ip, #0x1004
   0x0801aad8: c4f2020c  movt     ip, #0x4002 ; =0x40021004 (RCC->CFGR)
   0x0801aadc: dcf80020  ldr.w    r2, [ip]
@@ -2490,11 +2421,11 @@ hal_sub_0801aad4:
   0x0801ab88: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801ab8a @ 0x0801AB8A (size=42 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
+; Function: rcc_get_flag_status @ 0x0801AB8A (size=42 bytes, subsystem=system)
+; Note:     RCC flag-status bit read [high]
 ; Callers:  system_app_init
 ; Periphs:  RCC->CR
-hal_sub_0801ab8a:
+rcc_get_flag_status:
   0x0801ab8a: 0121      movs     r1, #1
   0x0801ab8c: b1eb501f  cmp.w    r1, r0, lsr #5
   0x0801ab90: 41f20001  movw     r1, #0x1000
@@ -2512,11 +2443,11 @@ hal_sub_0801ab8a:
   0x0801abb2: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801abb4 @ 0x0801ABB4 (size=18 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (RCC)
+; Function: rcc_get_int_status @ 0x0801ABB4 (size=18 bytes, subsystem=system)
+; Note:     RCC interrupt-status read [med]
 ; Callers:  NMI_Handler
 ; Periphs:  RCC->CIR
-hal_sub_0801abb4:
+rcc_get_int_status:
   0x0801abb4: 41f20801  movw     r1, #0x1008
   0x0801abb8: c4f20201  movt     r1, #0x4002 ; =0x40021008 (RCC->CIR)
   0x0801abbc: 0968      ldr      r1, [r1]
@@ -2526,11 +2457,68 @@ hal_sub_0801abb4:
   0x0801abc4: 7047      bx       lr
 
 ; ===========================================================================
-; Function: hal_sub_0801f0b2 @ 0x0801F0B2 (size=42 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (SCB)
-; Callers:  hal_sub_0802266e
+; Function: system_clock_init @ 0x0801B4E4 (size=148 bytes, subsystem=system)
+; Note:     FLASH latency + PLL/clock-tree init [high]
+; Callers:  NMI_Handler, SystemInit
+; Periphs:  FLASH->ACR, RCC->CFGR
+system_clock_init:
+  0x0801b4e4: 42f20001  movw     r1, #0x2000
+  0x0801b4e8: c4f20201  movt     r1, #0x4002 ; =0x40022000 (FLASH->ACR)
+  0x0801b4ec: 0868      ldr      r0, [r1]
+  0x0801b4ee: 40f01000  orr      r0, r0, #0x10
+  0x0801b4f2: 0860      str      r0, [r1]
+  0x0801b4f4: 0868      ldr      r0, [r1]
+  0x0801b4f6: 20f00300  bic      r0, r0, #3
+  0x0801b4fa: 0860      str      r0, [r1]
+  0x0801b4fc: 0a68      ldr      r2, [r1]
+  0x0801b4fe: 41f20400  movw     r0, #0x1004
+  0x0801b502: 42f00202  orr      r2, r2, #2
+  0x0801b506: c4f20200  movt     r0, #0x4002 ; =0x40021004 (RCC->CFGR)
+  0x0801b50a: 0a60      str      r2, [r1]
+  0x0801b50c: 0168      ldr      r1, [r0]
+  0x0801b50e: 0160      str      r1, [r0]
+  0x0801b510: 0168      ldr      r1, [r0]
+  0x0801b512: 0160      str      r1, [r0]
+  0x0801b514: 0168      ldr      r1, [r0]
+  0x0801b516: 41f48061  orr      r1, r1, #0x400
+  0x0801b51a: 0160      str      r1, [r0]
+  0x0801b51c: 50f8041c  ldr      r1, [r0, #-0x4]
+  0x0801b520: 21f48031  bic      r1, r1, #0x10000
+  0x0801b524: 40f8041c  str      r1, [r0, #-0x4]
+  0x0801b528: 50f8041c  ldr      r1, [r0, #-0x4]
+  0x0801b52c: 41f00101  orr      r1, r1, #1
+  0x0801b530: 40f8041c  str      r1, [r0, #-0x4]
+  0x0801b534: 0168      ldr      r1, [r0]
+  0x0801b536: 21f47411  bic      r1, r1, #0x3d0000
+  0x0801b53a: 0160      str      r1, [r0]
+  0x0801b53c: 0168      ldr      r1, [r0]
+  0x0801b53e: 41f00061  orr      r1, r1, #0x8000000
+  0x0801b542: 41f42011  orr      r1, r1, #0x280000
+  0x0801b546: 0160      str      r1, [r0]
+  0x0801b548: 50f8041c  ldr      r1, [r0, #-0x4]
+  0x0801b54c: 41f08071  orr      r1, r1, #0x1000000
+  0x0801b550: 40f8041c  str      r1, [r0, #-0x4]
+  0x0801b554: 50f8041c  ldr      r1, [r0, #-0x4]
+  0x0801b558: 8901      lsls     r1, r1, #6
+  0x0801b55a: fbd5      bpl      #0x801b554
+  0x0801b55c: 0168      ldr      r1, [r0]
+  0x0801b55e: 21f00301  bic      r1, r1, #3
+  0x0801b562: 0160      str      r1, [r0]
+  0x0801b564: 0168      ldr      r1, [r0]
+  0x0801b566: 41f00201  orr      r1, r1, #2
+  0x0801b56a: 0160      str      r1, [r0]
+  0x0801b56c: 0168      ldr      r1, [r0]
+  0x0801b56e: 01f00c01  and      r1, r1, #0xc
+  0x0801b572: 0829      cmp      r1, #8
+  0x0801b574: fad1      bne      #0x801b56c
+  0x0801b576: 7047      bx       lr
+
+; ===========================================================================
+; Function: bootloader_jump @ 0x0801F0B2 (size=42 bytes, subsystem=system)
+; Note:     Jump to bootloader at 0x08000000 (VTOR/MSP/PSP + reset vec) [high]
+; Callers:  uart_can_bridge_boot_handshake
 ; Periphs:  SCB->VTOR
-hal_sub_0801f0b2:
+bootloader_jump:
   0x0801f0b2: 81b0      sub      sp, #4
   0x0801f0b4: 4ff00060  mov.w    r0, #0x8000000
   0x0801f0b8: 0090      str      r0, [sp]
@@ -2549,12 +2537,12 @@ hal_sub_0801f0b2:
   0x0801f0da: 0000      movs     r0, r0
 
 ; ===========================================================================
-; Function: hal_sub_0802266e @ 0x0802266E (size=418 bytes, subsystem=system)
-; Note:     Accesses system/HAL peripherals (GPIOB)
+; Function: uart_can_bridge_boot_handshake @ 0x0802266E (size=418 bytes, subsystem=system)
+; Note:     UART<->CAN bridge + bootloader handshake check [med]
 ; Callers:  main_state_machine_tick
-; Callees:  rcc_apb2_clock_cmd, sub_080131c2, sub_080131d2, hal_sub_0801f0b2, sub_0801f240, sub_08022bae
+; Callees:  memcpy, sub_080131c2, hal_gpio_output_write, bootloader_jump, bootloader_flash_program, param_profile_select_by_code
 ; Periphs:  GPIOB->CRL
-hal_sub_0802266e:
+uart_can_bridge_boot_handshake:
   0x0802266e: 70b5      push     {r4, r5, r6, lr}
   0x08022670: 44f28405  movw     r5, #0x4084
   0x08022674: c2f20005  movt     r5, #0x2000 ; =0x20004084 (g_param_store)
@@ -2575,7 +2563,7 @@ hal_sub_0802266e:
   0x080226a2: 0230      adds     r0, #2
   0x080226a4: 06f15801  add.w    r1, r6, #0x58
   0x080226a8: 0d22      movs     r2, #0xd
-  0x080226aa: e8f7cff9  bl       #0x800aa4c ; rcc_apb2_clock_cmd
+  0x080226aa: e8f7cff9  bl       #0x800aa4c ; memcpy
   0x080226ae: a06b      ldr      r0, [r4, #0x38]
   0x080226b0: 0188      ldrh     r1, [r0]
   0x080226b2: 0131      adds     r1, #1
@@ -2612,15 +2600,15 @@ hal_sub_0802266e:
   0x08022704: b4f85c12  ldrh.w   r1, [r4, #0x25c]
   0x08022708: b2fa82f2  clz      r2, r2
   0x0802270c: 5209      lsrs     r2, r2, #5
-  0x0802270e: f0f760fd  bl       #0x80131d2 ; sub_080131d2
+  0x0802270e: f0f760fd  bl       #0x80131d2 ; hal_gpio_output_write
   0x08022712: 40f60040  movw     r0, #0xc00
   0x08022716: c4f20100  movt     r0, #0x4001 ; =0x40010C00 (GPIOB->CRL)
   0x0802271a: 1021      movs     r1, #0x10
   0x0802271c: f0f751fd  bl       #0x80131c2 ; sub_080131c2
-  0x08022720: fcf78efd  bl       #0x801f240 ; sub_0801f240
+  0x08022720: fcf78efd  bl       #0x801f240 ; bootloader_flash_program
   0x08022724: eff31080  mrs      r0, primask
   0x08022728: 72b6      cpsid    i
-  0x0802272a: fcf7c2fc  bl       #0x801f0b2 ; hal_sub_0801f0b2
+  0x0802272a: fcf7c2fc  bl       #0x801f0b2 ; bootloader_jump
   0x0802272e: b4f83403  ldrh.w   r0, [r4, #0x334]
   0x08022732: 0028      cmp      r0, #0
   0x08022734: 63d0      beq      #0x80227fe
@@ -2630,7 +2618,7 @@ hal_sub_0802266e:
   0x0802273e: 881c      adds     r0, r1, #2
   0x08022740: 04f23631  addw     r1, r4, #0x336
   0x08022744: 0d22      movs     r2, #0xd
-  0x08022746: e8f781f9  bl       #0x800aa4c ; rcc_apb2_clock_cmd
+  0x08022746: e8f781f9  bl       #0x800aa4c ; memcpy
   0x0802274a: a06b      ldr      r0, [r4, #0x38]
   0x0802274c: 0188      ldrh     r1, [r0]
   0x0802274e: 0131      adds     r1, #1
@@ -2676,7 +2664,7 @@ hal_sub_0802266e:
   0x080227c4: 1170      strb     r1, [r2]
   0x080227c6: 0021      movs     r1, #0
   0x080227c8: 8174      strb     r1, [r0, #0x12]
-  0x080227ca: 00f0f0f9  bl       #0x8022bae ; sub_08022bae
+  0x080227ca: 00f0f0f9  bl       #0x8022bae ; param_profile_select_by_code
   0x080227ce: b6f85400  ldrh.w   r0, [r6, #0x54]
   0x080227d2: 95f89b10  ldrb.w   r1, [r5, #0x9b]
   0x080227d6: a4f84000  strh.w   r0, [r4, #0x40]

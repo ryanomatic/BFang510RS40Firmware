@@ -2,12 +2,12 @@
 ; Re-generate via: python tools/disassemble.py
 
 ; ===========================================================================
-; Function: can_sub_0800f63a @ 0x0800F63A (size=42 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
-; Callers:  can_sub_0801416e
-; Callees:  hal_sub_0801aa80
+; Function: can_reset_pulse @ 0x0800F63A (size=42 bytes, subsystem=can)
+; Note:     RCC reset pulse for CAN base [high]
+; Callers:  can_init
+; Callees:  rcc_apb1rstr_reset_cmd
 ; Periphs:  CAN1->MCR
-can_sub_0800f63a:
+can_reset_pulse:
   0x0800f63a: 10b5      push     {r4, lr}
   0x0800f63c: 46f20041  movw     r1, #0x6400
   0x0800f640: c4f20001  movt     r1, #0x4000 ; =0x40006400 (CAN1->MCR)
@@ -17,18 +17,18 @@ can_sub_0800f63a:
   0x0800f64c: 4ff00074  moveq.w  r4, #0x2000000
   0x0800f650: 2046      mov      r0, r4
   0x0800f652: 0121      movs     r1, #1
-  0x0800f654: 0bf014fa  bl       #0x801aa80 ; hal_sub_0801aa80
+  0x0800f654: 0bf014fa  bl       #0x801aa80 ; rcc_apb1rstr_reset_cmd
   0x0800f658: 2046      mov      r0, r4
   0x0800f65a: 0021      movs     r1, #0
   0x0800f65c: bde81040  pop.w    {r4, lr}
-  0x0800f660: 0bf00eba  b.w      #0x801aa80 ; hal_sub_0801aa80
+  0x0800f660: 0bf00eba  b.w      #0x801aa80 ; rcc_apb1rstr_reset_cmd
 
 ; ===========================================================================
-; Function: can_sub_0800f664 @ 0x0800F664 (size=172 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
-; Callers:  can_sub_0801416e
+; Function: can_filter_config @ 0x0800F664 (size=172 bytes, subsystem=can)
+; Note:     Write CAN filter FR1/FR2, FMR/FMIR [high]
+; Callers:  can_init
 ; Periphs:  CAN1->FMR
-can_sub_0800f664:
+can_filter_config:
   0x0800f664: b0b5      push     {r4, r5, r7, lr}
   0x0800f666: 46f20061  movw     r1, #0x6600
   0x0800f66a: c4f20001  movt     r1, #0x4000 ; =0x40006600 (CAN1->FMR)
@@ -99,21 +99,21 @@ can_sub_0800f664:
   0x0800f70e: b0bd      pop      {r4, r5, r7, pc}
 
 ; ===========================================================================
-; Function: can_sub_0801416e @ 0x0801416E (size=224 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
-; Callers:  can_sub_080143d0, system_app_init
-; Callees:  can_sub_0800f63a, can_sub_0800f664, sub_0800f718, sub_0800f8d2, sub_08013080, hal_sub_0801aa68, hal_sub_0801aa98
+; Function: can_init @ 0x0801416E (size=224 bytes, subsystem=can)
+; Note:     GPIO + BTR + 3 mask-mode filters CAN1 init [high]
+; Callers:  can_init_and_enable, system_app_init
+; Callees:  can_reset_pulse, can_filter_config, can_timing_init, can_timing_struct_init, hal_gpio_config_apply, rcc_apb1enr_clock_cmd, rcc_apb2enr_clock_cmd
 ; Periphs:  CAN1->MCR
-can_sub_0801416e:
+can_init:
   0x0801416e: f0b5      push     {r4, r5, r6, r7, lr}
   0x08014170: 89b0      sub      sp, #0x24
   0x08014172: 0520      movs     r0, #5
   0x08014174: 0121      movs     r1, #1
   0x08014176: 0127      movs     r7, #1
-  0x08014178: 06f08efc  bl       #0x801aa98 ; hal_sub_0801aa98
+  0x08014178: 06f08efc  bl       #0x801aa98 ; rcc_apb2enr_clock_cmd
   0x0801417c: 4ff00070  mov.w    r0, #0x2000000
   0x08014180: 0121      movs     r1, #1
-  0x08014182: 06f071fc  bl       #0x801aa68 ; hal_sub_0801aa68
+  0x08014182: 06f071fc  bl       #0x801aa68 ; rcc_apb1enr_clock_cmd
   0x08014186: 46f20044  movw     r4, #0x6400
   0x0801418a: 40f60000  movw     r0, #0x800
   0x0801418e: c4f20004  movt     r4, #0x4000 ; =0x40006400 (CAN1->MCR)
@@ -123,18 +123,18 @@ can_sub_0801416e:
   0x0801419c: 0890      str      r0, [sp, #0x20]
   0x0801419e: 2846      mov      r0, r5
   0x080141a0: 3146      mov      r1, r6
-  0x080141a2: fef76dff  bl       #0x8013080 ; sub_08013080
+  0x080141a2: fef76dff  bl       #0x8013080 ; hal_gpio_config_apply
   0x080141a6: 41f20000  movw     r0, #0x1000
   0x080141aa: c1f60300  movt     r0, #0x1803 ; =0x18031000
   0x080141ae: 0890      str      r0, [sp, #0x20]
   0x080141b0: 2846      mov      r0, r5
   0x080141b2: 3146      mov      r1, r6
-  0x080141b4: fef764ff  bl       #0x8013080 ; sub_08013080
+  0x080141b4: fef764ff  bl       #0x8013080 ; hal_gpio_config_apply
   0x080141b8: 2046      mov      r0, r4
-  0x080141ba: fbf73efa  bl       #0x800f63a ; can_sub_0800f63a
+  0x080141ba: fbf73efa  bl       #0x800f63a ; can_reset_pulse
   0x080141be: 05ad      add      r5, sp, #0x14
   0x080141c0: 2846      mov      r0, r5
-  0x080141c2: fbf786fb  bl       #0x800f8d2 ; sub_0800f8d2
+  0x080141c2: fbf786fb  bl       #0x800f8d2 ; can_timing_struct_init
   0x080141c6: 40f20d20  movw     r0, #0x20d
   0x080141ca: adf81800  strh.w   r0, [sp, #0x18]
   0x080141ce: 0c20      movs     r0, #0xc
@@ -144,7 +144,7 @@ can_sub_0801416e:
   0x080141d6: 2946      mov      r1, r5
   0x080141d8: cdf81a60  str.w    r6, [sp, #0x1a]
   0x080141dc: adf81e60  strh.w   r6, [sp, #0x1e]
-  0x080141e0: fbf79afa  bl       #0x800f718 ; sub_0800f718
+  0x080141e0: fbf79afa  bl       #0x800f718 ; can_timing_init
   0x080141e4: 0020      movs     r0, #0
   0x080141e6: c0f20110  movt     r0, #0x101 ; =0x0101020D
   0x080141ea: cdf80e00  str.w    r0, [sp, #0xe]
@@ -157,7 +157,7 @@ can_sub_0801416e:
   0x08014200: 2046      mov      r0, r4
   0x08014202: 0295      str      r5, [sp, #8]
   0x08014204: adf80c60  strh.w   r6, [sp, #0xc]
-  0x08014208: fbf72cfa  bl       #0x800f664 ; can_sub_0800f664
+  0x08014208: fbf72cfa  bl       #0x800f664 ; can_filter_config
   0x0801420c: 0120      movs     r0, #1
   0x0801420e: c0f20110  movt     r0, #0x101
   0x08014212: cdf80e00  str.w    r0, [sp, #0xe]
@@ -166,7 +166,7 @@ can_sub_0801416e:
   0x0801421c: cde90105  strd     r0, r5, [sp, #4]
   0x08014220: 2046      mov      r0, r4
   0x08014222: adf80c70  strh.w   r7, [sp, #0xc]
-  0x08014226: fbf71dfa  bl       #0x800f664 ; can_sub_0800f664
+  0x08014226: fbf71dfa  bl       #0x800f664 ; can_filter_config
   0x0801422a: 0220      movs     r0, #2
   0x0801422c: c0f20110  movt     r0, #0x101
   0x08014230: cdf80e00  str.w    r0, [sp, #0xe]
@@ -175,30 +175,30 @@ can_sub_0801416e:
   0x0801423c: cde90105  strd     r0, r5, [sp, #4]
   0x08014240: 2046      mov      r0, r4
   0x08014242: adf80c70  strh.w   r7, [sp, #0xc]
-  0x08014246: fbf70dfa  bl       #0x800f664 ; can_sub_0800f664
+  0x08014246: fbf70dfa  bl       #0x800f664 ; can_filter_config
   0x0801424a: 09b0      add      sp, #0x24
   0x0801424c: f0bd      pop      {r4, r5, r6, r7, pc}
 
 ; ===========================================================================
-; Function: can_sub_080143d0 @ 0x080143D0 (size=20 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
+; Function: can_init_and_enable @ 0x080143D0 (size=20 bytes, subsystem=can)
+; Note:     Sets MCR.INRQ (request init mode), then re-runs can_init [high]
 ; Callers:  hw_sensor_comms_scheduler_1ms
-; Callees:  can_sub_0801416e
+; Callees:  can_init
 ; Periphs:  CAN1->MCR
-can_sub_080143d0:
+can_init_and_enable:
   0x080143d0: 46f20040  movw     r0, #0x6400
   0x080143d4: c4f20000  movt     r0, #0x4000 ; =0x40006400 (CAN1->MCR)
   0x080143d8: 0168      ldr      r1, [r0]
   0x080143da: 41f00101  orr      r1, r1, #1
   0x080143de: 0160      str      r1, [r0]
-  0x080143e0: fff7c5be  b.w      #0x801416e ; can_sub_0801416e
+  0x080143e0: fff7c5be  b.w      #0x801416e ; can_init
 
 ; ===========================================================================
-; Function: can_sub_080143e4 @ 0x080143E4 (size=42 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
+; Function: can_read_esr_status @ 0x080143E4 (size=42 bytes, subsystem=can)
+; Note:     Snapshots CAN1 ESR flags: bus-off, error-passive, error-warning [high]
 ; Callers:  hw_sensor_comms_scheduler_1ms
 ; Periphs:  CAN1->ESR
-can_sub_080143e4:
+can_read_esr_status:
   0x080143e4: 46f21840  movw     r0, #0x6418
   0x080143e8: c4f20000  movt     r0, #0x4000 ; =0x40006418 (CAN1->ESR)
   0x080143ec: 0168      ldr      r1, [r0]
@@ -215,28 +215,28 @@ can_sub_080143e4:
   0x0801440c: 7047      bx       lr
 
 ; ===========================================================================
-; Function: can_sub_0801440e @ 0x0801440E (size=26 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
+; Function: can_tx_error_count_snapshot @ 0x0801440E (size=26 bytes, subsystem=can)
+; Note:     Stores CAN1 transmit error counter to 0x2000407E [high]
 ; Callers:  hw_sensor_comms_scheduler_1ms
-; Callees:  sub_0800f710
+; Callees:  can_tx_error_count_get
 ; Periphs:  CAN1->MCR
-can_sub_0801440e:
+can_tx_error_count_snapshot:
   0x0801440e: 80b5      push     {r7, lr}
   0x08014410: 46f20040  movw     r0, #0x6400
   0x08014414: c4f20000  movt     r0, #0x4000 ; =0x40006400 (CAN1->MCR)
-  0x08014418: fbf77af9  bl       #0x800f710 ; sub_0800f710
+  0x08014418: fbf77af9  bl       #0x800f710 ; can_tx_error_count_get
   0x0801441c: 44f27c01  movw     r1, #0x407c
   0x08014420: c2f20001  movt     r1, #0x2000 ; =0x2000407C (g_bss_2000407c)
   0x08014424: 8870      strb     r0, [r1, #2]
   0x08014426: 80bd      pop      {r7, pc}
 
 ; ===========================================================================
-; Function: can_sub_08014428 @ 0x08014428 (size=80 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
+; Function: can_tx_poll_1ms @ 0x08014428 (size=80 bytes, subsystem=can)
+; Note:     UART3 queue -> CAN TX mailbox [high]
 ; Callers:  main_state_machine_tick, hw_sensor_comms_scheduler_1ms
-; Callees:  sub_0800f8e6
+; Callees:  can_tx_transmit
 ; Periphs:  CAN1->MCR
-can_sub_08014428:
+can_tx_poll_1ms:
   0x08014428: 10b5      push     {r4, lr}
   0x0801442a: 43f21c34  movw     r4, #0x331c
   0x0801442e: c2f20004  movt     r4, #0x2000 ; =0x2000331C (g_bss_2000331c)
@@ -265,30 +265,30 @@ can_sub_08014428:
   0x08014464: 46f20040  movw     r0, #0x6400
   0x08014468: 04f11801  add.w    r1, r4, #0x18
   0x0801446c: c4f20000  movt     r0, #0x4000 ; =0x40006400 (CAN1->MCR)
-  0x08014470: fbf739fa  bl       #0x800f8e6 ; sub_0800f8e6
+  0x08014470: fbf739fa  bl       #0x800f8e6 ; can_tx_transmit
   0x08014474: 2064      str      r0, [r4, #0x40]
   0x08014476: 10bd      pop      {r4, pc}
 
 ; ===========================================================================
-; Function: can_sub_0801f0dc @ 0x0801F0DC (size=224 bytes, subsystem=can)
-; Note:     Accesses CAN1 controller registers
-; Callers:  sub_0801abc6
-; Callees:  sub_0800f81a, sub_0800f832, 0x0801F180
+; Function: can_rx_poll_1ms @ 0x0801F0DC (size=224 bytes, subsystem=can)
+; Note:     Poll FIFO0/1, push 13B ring [high]
+; Callers:  comms_poll_tick
+; Callees:  can_fifo_pending_get, can_receive_fifo, 0x0801F180
 ; Periphs:  CAN1->MCR
-can_sub_0801f0dc:
+can_rx_poll_1ms:
   0x0801f0dc: 70b5      push     {r4, r5, r6, lr}
   0x0801f0de: 46f20044  movw     r4, #0x6400
   0x0801f0e2: c4f20004  movt     r4, #0x4000 ; =0x40006400 (CAN1->MCR)
   0x0801f0e6: 2046      mov      r0, r4
   0x0801f0e8: 0021      movs     r1, #0
   0x0801f0ea: 0025      movs     r5, #0
-  0x0801f0ec: f0f795fb  bl       #0x800f81a ; sub_0800f81a
+  0x0801f0ec: f0f795fb  bl       #0x800f81a ; can_fifo_pending_get
   0x0801f0f0: 43f21c36  movw     r6, #0x331c
   0x0801f0f4: c2f20006  movt     r6, #0x2000 ; =0x2000331C (g_bss_2000331c)
   0x0801f0f8: 7082      strh     r0, [r6, #0x12]
   0x0801f0fa: 2046      mov      r0, r4
   0x0801f0fc: 0121      movs     r1, #1
-  0x0801f0fe: f0f78cfb  bl       #0x800f81a ; sub_0800f81a
+  0x0801f0fe: f0f78cfb  bl       #0x800f81a ; can_fifo_pending_get
   0x0801f102: 718a      ldrh     r1, [r6, #0x12]
   0x0801f104: b082      strh     r0, [r6, #0x14]
   0x0801f106: 09b9      cbnz     r1, #0x801f10c
@@ -297,7 +297,7 @@ can_sub_0801f0dc:
   0x0801f10c: 06f12c02  add.w    r2, r6, #0x2c
   0x0801f110: 2046      mov      r0, r4
   0x0801f112: 2946      mov      r1, r5
-  0x0801f114: f0f78dfb  bl       #0x800f832 ; sub_0800f832
+  0x0801f114: f0f78dfb  bl       #0x800f832 ; can_receive_fifo
   0x0801f118: 708a      ldrh     r0, [r6, #0x12]
   0x0801f11a: b18a      ldrh     r1, [r6, #0x14]
   0x0801f11c: 0843      orrs     r0, r1

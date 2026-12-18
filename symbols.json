@@ -131,11 +131,11 @@
       "auto_named": false
     },
     "0x0800AA26": {
-      "name": "sub_0800aa26",
+      "name": "unused_irq_handler",
       "size": 2,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Padding/unused-vector stub; spins forever, no return [high]",
+      "auto_named": false
     },
     "0x0800AA28": {
       "name": "__rt_stackheap_init",
@@ -145,74 +145,74 @@
       "auto_named": false
     },
     "0x0800AA4C": {
-      "name": "rcc_apb2_clock_cmd",
+      "name": "memcpy",
       "size": 36,
-      "subsystem": "system",
-      "comment": "Enable/disable APB2 peripheral clocks (RCC->APB2ENR)",
+      "subsystem": "stdlib",
+      "comment": "ARMCC memcpy entry; copies src->dst for n bytes, returns dst [high]",
       "auto_named": false
     },
     "0x0800AA70": {
-      "name": "rcc_apb1_clock_cmd",
+      "name": "memcpy_dst_align_loop",
       "size": 36,
-      "subsystem": "system",
-      "comment": "Enable/disable APB1 peripheral clocks (RCC->APB1ENR)",
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memcpy; dst-aligned fast loop for n>=4 [high]",
       "auto_named": false
     },
     "0x0800AA94": {
-      "name": "rcc_apb2_reset_cmd",
+      "name": "memcpy_src_align_loop",
       "size": 36,
-      "subsystem": "system",
-      "comment": "Assert/release APB2 peripheral reset (RCC->APB2RSTR)",
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memcpy; src-aligned word-copy loop [high]",
       "auto_named": false
     },
     "0x0800AAB8": {
-      "name": "rcc_apb1_reset_cmd",
+      "name": "memcpy_tail_bytes",
       "size": 30,
-      "subsystem": "system",
-      "comment": "Assert/release APB1 peripheral reset (RCC->APB1RSTR)",
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memcpy; tail copy of remaining 1-3 bytes [high]",
       "auto_named": false
     },
     "0x0800AAD6": {
-      "name": "adc_init",
+      "name": "__aeabi_memclr",
       "size": 68,
-      "subsystem": "adc",
-      "comment": "Configure ADC CR1/CR2/SQR1",
+      "subsystem": "stdlib",
+      "comment": "ARMCC memclr(dst, n): TWO args, always zeroes; not C memset(dst, v, n) [high]",
       "auto_named": false
     },
     "0x0800AB1A": {
-      "name": "adc_cmd",
+      "name": "__aeabi_memclr4",
       "size": 4,
-      "subsystem": "adc",
-      "comment": "Enable or disable ADC (ADON bit in ADC->CR2)",
+      "subsystem": "stdlib",
+      "comment": "ARMCC memclr4(dst, n): TWO args, word-aligned dst; also a branch target of memclr [high]",
       "auto_named": false
     },
     "0x0800AB1E": {
-      "name": "sub_0800ab1e",
+      "name": "memset_aligned_loop",
       "size": 80,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memset; aligned store loop for n>=4 [high]",
+      "auto_named": false
     },
     "0x0800AB6E": {
-      "name": "sub_0800ab6e",
+      "name": "memcpy_both_aligned_loop",
       "size": 100,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "stdlib",
+      "comment": "INTERIOR of memcpy; both-aligned 8-byte copy loop [high]",
+      "auto_named": false
     },
     "0x0800ABD2": {
-      "name": "sub_0800abd2",
+      "name": "rt_stackheap_init_heapzero",
       "size": 74,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "startup",
+      "comment": "Keil heap init: aligns SP, zeroes 64B heap at 0x200010A8 [high]",
+      "auto_named": false
     },
     "0x0800AC1C": {
-      "name": "sub_0800ac1c",
+      "name": "rt_exit_after_main",
       "size": 20,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Thunk after main(); preserves return then tail-calls exit path [med]",
+      "auto_named": false
     },
     "0x0800AC30": {
       "name": "sub_0800ac30",
@@ -250,11 +250,11 @@
       "auto_named": true
     },
     "0x0800AC70": {
-      "name": "foc_sub_0800ac70",
+      "name": "adc_reset_pulse",
       "size": 76,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1, ADC2, ADC3)",
-      "auto_named": true
+      "comment": "Pulses ADC1/2/3 reset via RCC APB2RSTR [high]",
+      "auto_named": false
     },
     "0x0800ACBC": {
       "name": "sub_0800acbc",
@@ -362,32 +362,32 @@
       "auto_named": true
     },
     "0x0800AE70": {
-      "name": "foc_sub_0800ae70",
+      "name": "adc1_tempsensor_vref_cmd",
       "size": 104,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1)",
-      "auto_named": true
+      "comment": "Sets/clears ADC1 CR2.TSVREFE (bit 23), temperature sensor and Vref [high]",
+      "auto_named": false
     },
     "0x0800AED8": {
-      "name": "sub_0800aed8",
+      "name": "torque_iir_filter_tick_1ms",
       "size": 102,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "IIR torque filter + proportional torque delta [med]",
+      "auto_named": false
     },
     "0x0800AF3E": {
-      "name": "sub_0800af3e",
+      "name": "battery_soc_reset_state",
       "size": 14,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Clears SOC state byte 0x2000114C [med]",
+      "auto_named": false
     },
     "0x0800AF4C": {
-      "name": "lut_sub_0800af4c",
+      "name": "battery_soc_lut_load_params",
       "size": 140,
       "subsystem": "control",
-      "comment": "References Flash .rodata lookup tables",
-      "auto_named": true
+      "comment": "Selects SOC LUT by nominal voltage [high]",
+      "auto_named": false
     },
     "0x0800AFD8": {
       "name": "battery_soc_tick_100ms",
@@ -397,60 +397,60 @@
       "auto_named": false
     },
     "0x0800B204": {
-      "name": "sub_0800b204",
+      "name": "fault_aggregator_reset",
       "size": 20,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Clears fault bitfield + counters [med]",
+      "auto_named": false
     },
     "0x0800B218": {
-      "name": "sub_0800b218",
+      "name": "fault_aggregator_load_params",
       "size": 24,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Copies fault-enable param to context [med]",
+      "auto_named": false
     },
     "0x0800B230": {
-      "name": "sub_0800b230",
+      "name": "fault_aggregator_tick_100ms",
       "size": 1190,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Builds status bits + BCD error code [high]",
+      "auto_named": false
     },
     "0x0800B6D6": {
-      "name": "sub_0800b6d6",
+      "name": "param_dirty_snapshot_copy",
       "size": 64,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Copies dirty-flag pointers to shadow [med]",
+      "auto_named": false
     },
     "0x0800B716": {
-      "name": "sub_0800b716",
+      "name": "param_service_tick_1ms",
       "size": 422,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Issues flash-save commands when profiles differ [high]",
+      "auto_named": false
     },
     "0x0800B8BC": {
-      "name": "sub_0800b8bc",
+      "name": "param_service_profile_scan",
       "size": 472,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Scans 4 profiles, queues descriptor apply [med]",
+      "auto_named": false
     },
     "0x0800BA94": {
-      "name": "sub_0800ba94",
+      "name": "param_descriptor_apply_range",
       "size": 652,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Applies 13B descriptors, clamps u8/u16 [med]",
+      "auto_named": false
     },
     "0x0800BD20": {
-      "name": "sub_0800bd20",
+      "name": "motor_arbiter_reset_state",
       "size": 34,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Resets arbiter mode + output pointers [med]",
+      "auto_named": false
     },
     "0x0800BD42": {
       "name": "motor_arbiter_load_params",
@@ -467,11 +467,11 @@
       "auto_named": false
     },
     "0x0800C490": {
-      "name": "sub_0800c490",
+      "name": "rider_power_reset_state",
       "size": 18,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Clears rider-power accumulator counters [med]",
+      "auto_named": false
     },
     "0x0800C4A2": {
       "name": "rider_power_energy_tick_10ms",
@@ -481,46 +481,46 @@
       "auto_named": false
     },
     "0x0800C52A": {
-      "name": "sub_0800c52a",
+      "name": "rider_power_filter_reset",
       "size": 14,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Resets rider-power IIR filter [med]",
+      "auto_named": false
     },
     "0x0800C538": {
-      "name": "sub_0800c538",
+      "name": "rider_power_load_params",
       "size": 154,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads rider-power gains/offsets params [med]",
+      "auto_named": false
     },
     "0x0800C5D2": {
-      "name": "sub_0800c5d2",
+      "name": "rider_power_tick_1ms",
       "size": 250,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Computes rider power from torque x cadence [med]",
+      "auto_named": false
     },
     "0x0800C6CC": {
-      "name": "sub_0800c6cc",
+      "name": "rider_power_derate_tick_1ms",
       "size": 134,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Slew-limits rider power output [med]",
+      "auto_named": false
     },
     "0x0800C752": {
-      "name": "sub_0800c752",
+      "name": "derate_load_params",
       "size": 46,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads derating thresholds/pointers [med]",
+      "auto_named": false
     },
     "0x0800C780": {
-      "name": "sub_0800c780",
+      "name": "derate_tick_1s",
       "size": 134,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Updates derating state at 1s [med]",
+      "auto_named": false
     },
     "0x0800C806": {
       "name": "sub_0800c806",
@@ -530,18 +530,18 @@
       "auto_named": true
     },
     "0x0800C832": {
-      "name": "sub_0800c832",
+      "name": "speed_derate_load_params",
       "size": 116,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads speed-derate table params [low]",
+      "auto_named": false
     },
     "0x0800C8A6": {
-      "name": "sub_0800c8a6",
+      "name": "speed_derate_tick_1s",
       "size": 284,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Updates speed-derate outputs at 1s [med]",
+      "auto_named": false
     },
     "0x0800C9C2": {
       "name": "sub_0800c9c2",
@@ -558,18 +558,18 @@
       "auto_named": true
     },
     "0x0800CA3C": {
-      "name": "sub_0800ca3c",
+      "name": "efficiency_load_params",
       "size": 72,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads efficiency calc params [med]",
+      "auto_named": false
     },
     "0x0800CA84": {
-      "name": "sub_0800ca84",
+      "name": "efficiency_tick_1ms",
       "size": 72,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Applies efficiency filter, writes limit [med]",
+      "auto_named": false
     },
     "0x0800CACC": {
       "name": "sub_0800cacc",
@@ -579,53 +579,53 @@
       "auto_named": true
     },
     "0x0800CACE": {
-      "name": "sub_0800cace",
+      "name": "assist_curve_load_params",
       "size": 190,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Derives assist-curve slopes from params [med]",
+      "auto_named": false
     },
     "0x0800CB8C": {
-      "name": "sub_0800cb8c",
+      "name": "integral_overload_guard_tick_100ms",
       "size": 336,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Integral overload + derating guard, error 0x18 [high]",
+      "auto_named": false
     },
     "0x0800CCDC": {
-      "name": "sub_0800ccdc",
+      "name": "ctrl_context_init_pointers",
       "size": 658,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Initializes ctrl-context pointer table [high]",
+      "auto_named": false
     },
     "0x0800CF6E": {
-      "name": "sub_0800cf6e",
+      "name": "pas_ramp_load_params",
       "size": 138,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads PAS soft-start ramp params [med]",
+      "auto_named": false
     },
     "0x0800CFF8": {
-      "name": "sub_0800cff8",
+      "name": "pas_ramp_load_params_full",
       "size": 394,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads PAS target/slew params, calls ramp loader [med]",
+      "auto_named": false
     },
     "0x0800D182": {
-      "name": "sub_0800d182",
+      "name": "pas_torque_fusion_tick_100ms",
       "size": 686,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Fuses PAS/torque assist at 100ms [med]",
+      "auto_named": false
     },
     "0x0800D430": {
-      "name": "sub_0800d430",
+      "name": "model_dispatch_tick_1ms",
       "size": 528,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Dispatches model code to default writers [high]",
+      "auto_named": false
     },
     "0x0800D640": {
       "name": "pas_assist_load_params",
@@ -649,11 +649,11 @@
       "auto_named": true
     },
     "0x0800DDCC": {
-      "name": "sub_0800ddcc",
+      "name": "pedal_input_tick_1ms",
       "size": 316,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Pedal/brake switch state machine, 1ms [med]",
+      "auto_named": false
     },
     "0x0800DF08": {
       "name": "sub_0800df08",
@@ -684,18 +684,18 @@
       "auto_named": true
     },
     "0x0800E010": {
-      "name": "lut_sub_0800e010",
+      "name": "speed_limiter_load_params",
       "size": 504,
       "subsystem": "control",
-      "comment": "References Flash .rodata lookup tables",
-      "auto_named": true
+      "comment": "Builds per-mode speed-limit tables [high]",
+      "auto_named": false
     },
     "0x0800E208": {
-      "name": "sub_0800e208",
+      "name": "speed_limiter_tick_10ms",
       "size": 1604,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Applies PAS/throttle speed limits [high]",
+      "auto_named": false
     },
     "0x0800E84C": {
       "name": "sub_0800e84c",
@@ -705,18 +705,18 @@
       "auto_named": true
     },
     "0x0800E85C": {
-      "name": "sub_0800e85c",
+      "name": "walk_assist_load_params",
       "size": 214,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads walk-assist current/speed params [low]",
+      "auto_named": false
     },
     "0x0800E932": {
-      "name": "sub_0800e932",
+      "name": "walk_assist_tick_1s",
       "size": 336,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Walk-assist timeout/output at 1s [med]",
+      "auto_named": false
     },
     "0x0800EA82": {
       "name": "sub_0800ea82",
@@ -740,11 +740,11 @@
       "auto_named": false
     },
     "0x0800EDE4": {
-      "name": "sub_0800ede4",
+      "name": "torque_autozero_tick_10ms",
       "size": 252,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Coasting torque auto-zero state machine [med]",
+      "auto_named": false
     },
     "0x0800EEE0": {
       "name": "sub_0800eee0",
@@ -754,25 +754,25 @@
       "auto_named": true
     },
     "0x0800EEFA": {
-      "name": "sub_0800eefa",
+      "name": "battery_voltage_load_params",
       "size": 170,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads per-pack voltage thresholds [med]",
+      "auto_named": false
     },
     "0x0800EFA4": {
-      "name": "sub_0800efa4",
+      "name": "battery_voltage_hysteresis_tick_100ms",
       "size": 292,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Over/under-voltage hysteresis monitor [high]",
+      "auto_named": false
     },
     "0x0800F0C8": {
-      "name": "sub_0800f0c8",
+      "name": "fault_bitfield_tick_100ms",
       "size": 486,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Aggregates secondary fault bitfield [med]",
+      "auto_named": false
     },
     "0x0800F2AE": {
       "name": "sub_0800f2ae",
@@ -782,214 +782,214 @@
       "auto_named": true
     },
     "0x0800F2DE": {
-      "name": "sub_0800f2de",
+      "name": "brake_input_tick_10ms",
       "size": 204,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Debounced brake/pedal input, error 0x03 [med]",
+      "auto_named": false
     },
     "0x0800F3AA": {
-      "name": "sub_0800f3aa",
+      "name": "can_message_dispatch",
       "size": 230,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Dispatches CAN message by class/type [high]",
+      "auto_named": false
     },
     "0x0800F490": {
-      "name": "sub_0800f490",
+      "name": "can_message_field_extract",
       "size": 426,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Extracts fields from CAN payload [med]",
+      "auto_named": false
     },
     "0x0800F63A": {
-      "name": "can_sub_0800f63a",
+      "name": "can_reset_pulse",
       "size": 42,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "RCC reset pulse for CAN base [high]",
+      "auto_named": false
     },
     "0x0800F664": {
-      "name": "can_sub_0800f664",
+      "name": "can_filter_config",
       "size": 172,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "Write CAN filter FR1/FR2, FMR/FMIR [high]",
+      "auto_named": false
     },
     "0x0800F710": {
-      "name": "sub_0800f710",
+      "name": "can_tx_error_count_get",
       "size": 8,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Returns CAN ESR[23:16], the 8-bit transmit error counter [high]",
+      "auto_named": false
     },
     "0x0800F718": {
-      "name": "sub_0800f718",
+      "name": "can_timing_init",
       "size": 258,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "CAN MCR/BTR timing setup [high]",
+      "auto_named": false
     },
     "0x0800F81A": {
-      "name": "sub_0800f81a",
+      "name": "can_fifo_pending_get",
       "size": 24,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FIFO pending count [high]",
+      "auto_named": false
     },
     "0x0800F832": {
-      "name": "sub_0800f832",
+      "name": "can_receive_fifo",
       "size": 160,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Read FIFO mailbox to RX struct, release [high]",
+      "auto_named": false
     },
     "0x0800F8D2": {
-      "name": "sub_0800f8d2",
+      "name": "can_timing_struct_init",
       "size": 20,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Default timing struct 0x203 [med]",
+      "auto_named": false
     },
     "0x0800F8E6": {
-      "name": "sub_0800f8e6",
+      "name": "can_tx_transmit",
       "size": 158,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads TX mailbox 0/1/2 and transmits [high]",
+      "auto_named": false
     },
     "0x0800F984": {
-      "name": "sub_0800f984",
+      "name": "can_parser_decode",
       "size": 1144,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Decode ext-ID class/group/type/cmd [high]",
+      "auto_named": false
     },
     "0x0800FDFC": {
-      "name": "sub_0800fdfc",
+      "name": "can_dispatch_retry",
       "size": 70,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Retry dispatch: parser or RR handlers [high]",
+      "auto_named": false
     },
     "0x0800FE42": {
-      "name": "sub_0800fe42",
+      "name": "can_node_timeout_monitor",
       "size": 302,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "2000-tick node presence timeouts (classes 3,5,9 + 0x400/500/700/900) [high]",
+      "auto_named": false
     },
     "0x0800FF70": {
-      "name": "sub_0800ff70",
+      "name": "can_node_timeout_reset",
       "size": 96,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Zero timeout counters [med]",
+      "auto_named": false
     },
     "0x0800FFD0": {
-      "name": "sub_0800ffd0",
+      "name": "can_frame_checksum_verify",
       "size": 66,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Sum-byte checksum verify [med]",
+      "auto_named": false
     },
     "0x08010012": {
-      "name": "sub_08010012",
+      "name": "can_handler_a_dispatch",
       "size": 134,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Type1/2 dispatch to 10098/1080C [med]",
+      "auto_named": false
     },
     "0x08010098": {
-      "name": "sub_08010098",
+      "name": "can_handler_a_process",
       "size": 1108,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Large type-1 payload handler [low]",
+      "auto_named": false
     },
     "0x080104EC": {
-      "name": "sub_080104ec",
+      "name": "can_handler_copy_tx",
       "size": 364,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Build TX reply, 0x6200/0xF000 flags [med]",
+      "auto_named": false
     },
     "0x08010658": {
-      "name": "sub_08010658",
+      "name": "can_handler_ack_update",
       "size": 124,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Ack state update, presence bitmask [med]",
+      "auto_named": false
     },
     "0x080106D4": {
-      "name": "sub_080106d4",
+      "name": "can_handler_retry_400",
       "size": 312,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Retry threshold 400, max 3 [med]",
+      "auto_named": false
     },
     "0x0801080C": {
-      "name": "sub_0801080c",
+      "name": "can_handler_retry_1000",
       "size": 154,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Retry threshold 1000 [med]",
+      "auto_named": false
     },
     "0x080108A6": {
-      "name": "sub_080108a6",
+      "name": "can_handler_stream_process",
       "size": 754,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Streaming/segmented TX, cmds 0x203-206 [med]",
+      "auto_named": false
     },
     "0x08010B98": {
-      "name": "sub_08010b98",
+      "name": "can_handler_simple_reply",
       "size": 154,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "One-shot TX reply builder [med]",
+      "auto_named": false
     },
     "0x08010C32": {
-      "name": "lut_sub_08010c32",
+      "name": "can_protocol_ptr_table_init",
       "size": 494,
       "subsystem": "control",
-      "comment": "References Flash .rodata lookup tables",
-      "auto_named": true
+      "comment": "Wire protocol ctx pointers [high]",
+      "auto_named": false
     },
     "0x08010E20": {
-      "name": "sub_08010e20",
+      "name": "can_handler_profile_lookup",
       "size": 744,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Profile/descriptor TX lookup [low]",
+      "auto_named": false
     },
     "0x08011108": {
-      "name": "sub_08011108",
+      "name": "can_handler_scheduled_tx",
       "size": 106,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Counter-driven scheduled TX [med]",
+      "auto_named": false
     },
     "0x08011172": {
-      "name": "sub_08011172",
+      "name": "can_handler_rr_a",
       "size": 70,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Round-robin counter<8 -> 108A6 [med]",
+      "auto_named": false
     },
     "0x080111B8": {
-      "name": "sub_080111b8",
+      "name": "can_protocol_tick_1ms",
       "size": 160,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "1ms protocol tick wrapper [high]",
+      "auto_named": false
     },
     "0x08011258": {
-      "name": "sub_08011258",
+      "name": "can_handler_rr_b",
       "size": 84,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Round-robin counter<8 -> 10012 [med]",
+      "auto_named": false
     },
     "0x080112AC": {
       "name": "crc32_hw_calc",
@@ -1013,11 +1013,11 @@
       "auto_named": false
     },
     "0x08011310": {
-      "name": "sub_08011310",
+      "name": "foc_pid_coeff_calc",
       "size": 46,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "PID coefficient calculation helper [med]",
+      "auto_named": false
     },
     "0x0801133E": {
       "name": "sub_0801133e",
@@ -1027,18 +1027,18 @@
       "auto_named": true
     },
     "0x08011354": {
-      "name": "sub_08011354",
+      "name": "foc_state_clear",
       "size": 24,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Zeroes 10 selected words of an FOC state block [high]",
+      "auto_named": false
     },
     "0x0801136C": {
-      "name": "sub_0801136c",
+      "name": "foc_pid_pair_step",
       "size": 58,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Runs two PID steps on state block [med]",
+      "auto_named": false
     },
     "0x080113A6": {
       "name": "sub_080113a6",
@@ -1055,11 +1055,11 @@
       "auto_named": true
     },
     "0x080113CC": {
-      "name": "hal_sub_080113cc",
+      "name": "dma_channel_deinit",
       "size": 256,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (DMA2)",
-      "auto_named": true
+      "comment": "DMA channel clear + IFCR reset [med]",
+      "auto_named": false
     },
     "0x080114CC": {
       "name": "sub_080114cc",
@@ -1083,11 +1083,11 @@
       "auto_named": true
     },
     "0x0801152E": {
-      "name": "adc_sub_0801152e",
+      "name": "memset_wrapper_0x2c",
       "size": 10,
       "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "comment": "Zeroes 0x2c bytes via ARMCC memset [high]",
+      "auto_named": false
     },
     "0x08011538": {
       "name": "sub_08011538",
@@ -1097,32 +1097,32 @@
       "auto_named": true
     },
     "0x08011722": {
-      "name": "sub_08011722",
+      "name": "foc_task_counter_step",
       "size": 82,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC ISR task counter, calls big step [med]",
+      "auto_named": false
     },
     "0x08011774": {
-      "name": "sub_08011774",
+      "name": "foc_task_counter_step_b",
       "size": 632,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC ISR task step variant, 632B [med]",
+      "auto_named": false
     },
     "0x080119EC": {
-      "name": "sub_080119ec",
+      "name": "foc_fault_flag_collect",
       "size": 236,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Collects FOC fault flags into context [med]",
+      "auto_named": false
     },
     "0x08011AD8": {
-      "name": "sub_08011ad8",
+      "name": "foc_current_loop_step",
       "size": 1776,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC current-loop math, 1776B [med]",
+      "auto_named": false
     },
     "0x080121C8": {
       "name": "flash_clear_flag",
@@ -1146,38 +1146,38 @@
       "auto_named": false
     },
     "0x0801223E": {
-      "name": "flash_program_halfword",
+      "name": "flash_lock",
       "size": 18,
       "subsystem": "flash_crc",
-      "comment": "Program 16-bit halfword to Flash via FLASH->CR PG bit",
+      "comment": "Locks flash: sets FLASH->CR LOCK (bit 7) [high]",
       "auto_named": false
     },
     "0x08012250": {
-      "name": "sub_08012250",
+      "name": "flash_program_halfword",
       "size": 20,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Programs one halfword: args (addr, data), waits, returns on status != 4 [high]",
+      "auto_named": false
     },
     "0x08012264": {
-      "name": "flash_program_word",
+      "name": "flash_program_halfword_interior",
       "size": 38,
       "subsystem": "flash_crc",
-      "comment": "Program 32-bit word to Flash via two halfword operations",
+      "comment": "INTERIOR of flash_program_halfword (0x08012250); not a callable entry [high]",
       "auto_named": false
     },
     "0x0801228A": {
-      "name": "sub_0801228a",
+      "name": "flash_unlock",
       "size": 4,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "UNLOCKS flash: KEYR = 0x45670123 then 0xCDEF89AB [high]",
+      "auto_named": false
     },
     "0x0801228E": {
-      "name": "flash_unlock",
+      "name": "flash_unlock_interior",
       "size": 26,
       "subsystem": "flash_crc",
-      "comment": "Unlock Flash controller (KEYR = 0x45670123 / 0xCDEF89AB)",
+      "comment": "INTERIOR of flash_unlock (0x0801228A); not a callable entry [high]",
       "auto_named": false
     },
     "0x080122A8": {
@@ -1188,53 +1188,53 @@
       "auto_named": false
     },
     "0x08012300": {
-      "name": "sub_08012300",
+      "name": "foc_sensor_fusion_step",
       "size": 100,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC sensor fusion step (ISR) [med]",
+      "auto_named": false
     },
     "0x08012364": {
-      "name": "sub_08012364",
+      "name": "foc_filter_init_all",
       "size": 118,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Initializes all FOC filter blocks [med]",
+      "auto_named": false
     },
     "0x080123DA": {
-      "name": "sub_080123da",
+      "name": "foc_filter_clear_all",
       "size": 86,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Clears all FOC filter blocks [med]",
+      "auto_named": false
     },
     "0x08012430": {
-      "name": "sub_08012430",
+      "name": "foc_control_step_a",
       "size": 356,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC control step variant A [med]",
+      "auto_named": false
     },
     "0x08012594": {
-      "name": "sub_08012594",
+      "name": "foc_control_step_b",
       "size": 356,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC control step variant B [med]",
+      "auto_named": false
     },
     "0x080126F8": {
-      "name": "sub_080126f8",
+      "name": "foc_mode_step",
       "size": 676,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC mode/state step, 676B [med]",
+      "auto_named": false
     },
     "0x0801299C": {
-      "name": "sub_0801299c",
+      "name": "foc_pi_step",
       "size": 202,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC PI calculations + filter call [med]",
+      "auto_named": false
     },
     "0x08012A66": {
       "name": "sub_08012a66",
@@ -1244,11 +1244,11 @@
       "auto_named": true
     },
     "0x08012A7C": {
-      "name": "sub_08012a7c",
+      "name": "foc_mode_dispatch",
       "size": 532,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Dispatches FOC mode, calls step [med]",
+      "auto_named": false
     },
     "0x08012C90": {
       "name": "sub_08012c90",
@@ -1265,11 +1265,11 @@
       "auto_named": true
     },
     "0x08012D10": {
-      "name": "sub_08012d10",
+      "name": "foc_control_step_c",
       "size": 500,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC control step variant C, 500B [med]",
+      "auto_named": false
     },
     "0x08012F04": {
       "name": "sub_08012f04",
@@ -1314,11 +1314,11 @@
       "auto_named": true
     },
     "0x08013080": {
-      "name": "sub_08013080",
+      "name": "hal_gpio_config_apply",
       "size": 172,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Applies GPIO pin config struct [med]",
+      "auto_named": false
     },
     "0x0801312C": {
       "name": "sub_0801312c",
@@ -1328,18 +1328,18 @@
       "auto_named": true
     },
     "0x0801313C": {
-      "name": "sub_0801313c",
+      "name": "afio_pin_remap_config",
       "size": 110,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Writes AFIO MAPR/MAPR2 pin-remap fields [high]",
+      "auto_named": false
     },
     "0x080131AA": {
-      "name": "sub_080131aa",
+      "name": "hal_gpio_level_test",
       "size": 10,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Tests GPIO input bit, returns bool [high]",
+      "auto_named": false
     },
     "0x080131B4": {
       "name": "sub_080131b4",
@@ -1370,11 +1370,11 @@
       "auto_named": true
     },
     "0x080131D2": {
-      "name": "sub_080131d2",
+      "name": "hal_gpio_output_write",
       "size": 12,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Writes GPIO output, selects offset 0x10/0x14 [med]",
+      "auto_named": false
     },
     "0x080131DE": {
       "name": "sub_080131de",
@@ -1391,18 +1391,18 @@
       "auto_named": true
     },
     "0x08013234": {
-      "name": "sub_08013234",
+      "name": "foc_transform_step",
       "size": 510,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC transform/rotation step, 510B [med]",
+      "auto_named": false
     },
     "0x08013432": {
-      "name": "sub_08013432",
+      "name": "foc_rotation_step",
       "size": 54,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC rotation + LUT step [med]",
+      "auto_named": false
     },
     "0x08013468": {
       "name": "iwdg_enable",
@@ -1454,18 +1454,18 @@
       "auto_named": true
     },
     "0x080134BC": {
-      "name": "sub_080134bc",
+      "name": "foc_abs_limit_step",
       "size": 128,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC abs + limit step [med]",
+      "auto_named": false
     },
     "0x0801353C": {
-      "name": "sub_0801353c",
+      "name": "lut_interp_u16",
       "size": 180,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Linear interpolates u16 LUT (SOC/level) [high]",
+      "auto_named": false
     },
     "0x080135F0": {
       "name": "sub_080135f0",
@@ -1475,39 +1475,39 @@
       "auto_named": true
     },
     "0x080135FA": {
-      "name": "sub_080135fa",
+      "name": "iir_filter_alpha_step",
       "size": 46,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "IIR step with shift alpha [high]",
+      "auto_named": false
     },
     "0x08013628": {
-      "name": "foc_sub_08013628",
+      "name": "adc_init_all",
       "size": 560,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1)",
-      "auto_named": true
+      "comment": "Inits ADC1/2/3 injected+regular channels for FOC sampling [high]",
+      "auto_named": false
     },
     "0x08013858": {
-      "name": "foc_sub_08013858",
+      "name": "adc_reconfig_poll_map8",
       "size": 332,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1)",
-      "auto_named": true
+      "comment": "Reconfigures ADC channels, polls conv complete (map 8) [med]",
+      "auto_named": false
     },
     "0x080139A4": {
-      "name": "foc_sub_080139a4",
+      "name": "adc_reconfig_poll_map17",
       "size": 332,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1)",
-      "auto_named": true
+      "comment": "Reconfigures ADC channels, polls conv complete (map 0x17) [med]",
+      "auto_named": false
     },
     "0x08013AF0": {
-      "name": "foc_sub_08013af0",
+      "name": "foc_isr_task_angle_speed",
       "size": 610,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM8)",
-      "auto_named": true
+      "comment": "Rotor angle/speed from TIM8 encoder, IIR, fault 0x08 [high]",
+      "auto_named": false
     },
     "0x08013D52": {
       "name": "sub_08013d52",
@@ -1517,11 +1517,11 @@
       "auto_named": true
     },
     "0x08013D66": {
-      "name": "sub_08013d66",
+      "name": "foc_hw_load_params",
       "size": 86,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads FOC HW timing params [med]",
+      "auto_named": false
     },
     "0x08013DBC": {
       "name": "sub_08013dbc",
@@ -1531,11 +1531,11 @@
       "auto_named": true
     },
     "0x08013DD0": {
-      "name": "sub_08013dd0",
+      "name": "adc_hw_load_params",
       "size": 684,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads ADC HW conversion params [med]",
+      "auto_named": false
     },
     "0x0801407C": {
       "name": "sub_0801407c",
@@ -1545,11 +1545,11 @@
       "auto_named": true
     },
     "0x08014094": {
-      "name": "sub_08014094",
+      "name": "brake_input_tick_1ms",
       "size": 200,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Debounced GPIO brake state machine [high]",
+      "auto_named": false
     },
     "0x0801415C": {
       "name": "sub_0801415c",
@@ -1559,11 +1559,11 @@
       "auto_named": true
     },
     "0x0801416E": {
-      "name": "can_sub_0801416e",
+      "name": "can_init",
       "size": 224,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "GPIO + BTR + 3 mask-mode filters CAN1 init [high]",
+      "auto_named": false
     },
     "0x0801424E": {
       "name": "sub_0801424e",
@@ -1573,53 +1573,53 @@
       "auto_named": true
     },
     "0x0801425C": {
-      "name": "foc_isr_task_0801425c",
+      "name": "foc_isr_task_svpwm_sector",
       "size": 126,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Decodes commutation sector 1-6 to PWM vector [high]",
+      "auto_named": false
     },
     "0x080142DA": {
-      "name": "sub_080142da",
+      "name": "torque_adc_validate_tick",
       "size": 246,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Validates torque ADC via LUT interpolation [med]",
+      "auto_named": false
     },
     "0x080143D0": {
-      "name": "can_sub_080143d0",
+      "name": "can_init_and_enable",
       "size": 20,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "Sets MCR.INRQ (request init mode), then re-runs can_init [high]",
+      "auto_named": false
     },
     "0x080143E4": {
-      "name": "can_sub_080143e4",
+      "name": "can_read_esr_status",
       "size": 42,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "Snapshots CAN1 ESR flags: bus-off, error-passive, error-warning [high]",
+      "auto_named": false
     },
     "0x0801440E": {
-      "name": "can_sub_0801440e",
+      "name": "can_tx_error_count_snapshot",
       "size": 26,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "Stores CAN1 transmit error counter to 0x2000407E [high]",
+      "auto_named": false
     },
     "0x08014428": {
-      "name": "can_sub_08014428",
+      "name": "can_tx_poll_1ms",
       "size": 80,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "UART3 queue -> CAN TX mailbox [high]",
+      "auto_named": false
     },
     "0x08014478": {
-      "name": "foc_sub_08014478",
+      "name": "dma_init_adc1_adc3",
       "size": 198,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1)",
-      "auto_named": true
+      "comment": "DMA1/DMA2 circular transfer ADC1/ADC3 DR to SRAM [high]",
+      "auto_named": false
     },
     "0x0801453E": {
       "name": "sub_0801453e",
@@ -1629,25 +1629,25 @@
       "auto_named": true
     },
     "0x08014554": {
-      "name": "sub_08014554",
+      "name": "motor_speed_filter_tick_100ms",
       "size": 148,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Motor-speed IIR filter at 100ms [med]",
+      "auto_named": false
     },
     "0x080145E8": {
-      "name": "sub_080145e8",
+      "name": "motor_threshold_guard_tick_100ms",
       "size": 66,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Threshold guard, clears fault after ticks [med]",
+      "auto_named": false
     },
     "0x0801462A": {
-      "name": "foc_sub_0801462a",
+      "name": "foc_isr_task_overcurrent_fault",
       "size": 122,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1)",
-      "auto_named": true
+      "comment": "Speed/current threshold fault, disables TIM1, error 0x35 [high]",
+      "auto_named": false
     },
     "0x080146A4": {
       "name": "sub_080146a4",
@@ -1657,39 +1657,39 @@
       "auto_named": true
     },
     "0x080146CA": {
-      "name": "flash_crc_sub_080146ca",
+      "name": "flash_erase_wait_step",
       "size": 76,
       "subsystem": "flash_crc",
-      "comment": "Accesses Flash/FMC or CRC peripheral",
-      "auto_named": true
+      "comment": "Polls page-erase completion; clears PER and locks flash when done [high]",
+      "auto_named": false
     },
     "0x08014716": {
-      "name": "sub_08014716",
+      "name": "flash_param_rewrite_0c",
       "size": 110,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Cmd 0x0C erase+rewrite of 0x0803E000 [high]",
+      "auto_named": false
     },
     "0x08014784": {
-      "name": "flash_crc_sub_08014784",
+      "name": "flash_erase_page_start",
       "size": 80,
       "subsystem": "flash_crc",
-      "comment": "Accesses Flash/FMC or CRC peripheral",
-      "auto_named": true
+      "comment": "Unlocks flash and starts a page erase (PER+STRT), non-blocking [high]",
+      "auto_named": false
     },
     "0x080147D4": {
-      "name": "flash_param_sub_080147d4",
+      "name": "flash_param_boot_load_verify",
       "size": 2752,
       "subsystem": "flash_crc",
-      "comment": "Calls Flash or CRC32 helpers",
-      "auto_named": true
+      "comment": "Boot param load, CRC32 verify, defaults fallback [high]",
+      "auto_named": false
     },
     "0x08015294": {
-      "name": "flash_crc_sub_08015294",
+      "name": "flash_param_service_state_machine",
       "size": 2096,
       "subsystem": "flash_crc",
-      "comment": "Accesses Flash/FMC or CRC peripheral",
-      "auto_named": true
+      "comment": "Flash save/erase service state machine (cmd 0x20000A2E) [high]",
+      "auto_named": false
     },
     "0x08015AC4": {
       "name": "param_apply_rodata_defaults_and_clamp",
@@ -1699,32 +1699,32 @@
       "auto_named": false
     },
     "0x08015E1C": {
-      "name": "flash_param_sub_08015e1c",
+      "name": "flash_erase_and_program_block",
       "size": 56,
       "subsystem": "flash_crc",
-      "comment": "Calls Flash or CRC32 helpers",
-      "auto_named": true
+      "comment": "Erase page then program N halfwords [high]",
+      "auto_named": false
     },
     "0x08015E54": {
-      "name": "sub_08015e54",
+      "name": "battery_current_tick_1s",
       "size": 192,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Battery current/energy update at 1s [med]",
+      "auto_named": false
     },
     "0x08015F14": {
-      "name": "hal_sub_08015f14",
+      "name": "gpio_input_monitor_tick_a",
       "size": 796,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOB)",
-      "auto_named": true
+      "comment": "GPIOA/GPIOB input state machine + averaging (fault 0x12) [low]",
+      "auto_named": false
     },
     "0x08016230": {
-      "name": "sub_08016230",
+      "name": "pedal_switch_tick_10ms",
       "size": 90,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Pedal-switch debounce at 10ms [med]",
+      "auto_named": false
     },
     "0x0801628A": {
       "name": "sub_0801628a",
@@ -1734,11 +1734,11 @@
       "auto_named": true
     },
     "0x080162B8": {
-      "name": "foc_isr_task_080162b8",
+      "name": "foc_isr_task_inv_park_duty",
       "size": 400,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Inverse Park, 3-phase voltage + duty scaling [high]",
+      "auto_named": false
     },
     "0x08016448": {
       "name": "sub_08016448",
@@ -1748,102 +1748,102 @@
       "auto_named": true
     },
     "0x0801646C": {
-      "name": "sub_0801646c",
+      "name": "adc_diff_fault_check",
       "size": 90,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Compares 3 ADC signals, sets fault [high]",
+      "auto_named": false
     },
     "0x080164C6": {
-      "name": "foc_isr_task_080164c6",
+      "name": "foc_isr_task_cadence_decode",
       "size": 166,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Debounced quadrature/cadence edge decode [med]",
+      "auto_named": false
     },
     "0x0801656C": {
-      "name": "foc_sub_0801656c",
+      "name": "foc_isr_task_current_sample",
       "size": 160,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1)",
-      "auto_named": true
+      "comment": "Samples 6 injected ADC phase-current channels [high]",
+      "auto_named": false
     },
     "0x0801660C": {
-      "name": "sub_0801660c",
+      "name": "sensor_scale_tick_1ms",
       "size": 124,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Scales sensor ADC values/proportions [med]",
+      "auto_named": false
     },
     "0x08016688": {
-      "name": "foc_isr_task_08016688",
+      "name": "foc_isr_task_park_transform",
       "size": 128,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Park transform: dq currents, IIR filter [high]",
+      "auto_named": false
     },
     "0x08016708": {
-      "name": "sub_08016708",
+      "name": "speed_pulse_debounce",
       "size": 84,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Debounces speed pulse input [med]",
+      "auto_named": false
     },
     "0x0801675C": {
-      "name": "sub_0801675c",
+      "name": "speed_rider_power_tick_10ms",
       "size": 122,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Speed/rider-power IIR filter at 10ms [med]",
+      "auto_named": false
     },
     "0x080167D6": {
-      "name": "sub_080167d6",
+      "name": "speed_timeout_check",
       "size": 142,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Speed timeout / cadence-valid check [med]",
+      "auto_named": false
     },
     "0x08016864": {
-      "name": "hal_sub_08016864",
+      "name": "gpio_config_table_init_a",
       "size": 400,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOA)",
-      "auto_named": true
+      "comment": "SRAM GPIO descriptor table init (variant A) [low]",
+      "auto_named": false
     },
     "0x080169F4": {
-      "name": "hal_sub_080169f4",
+      "name": "gpio_config_table_init_b",
       "size": 414,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOA)",
-      "auto_named": true
+      "comment": "SRAM GPIO descriptor table init (variant B) [low]",
+      "auto_named": false
     },
     "0x08016B92": {
-      "name": "hal_sub_08016b92",
+      "name": "gpio_afio_alt_init",
       "size": 200,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOB)",
-      "auto_named": true
+      "comment": "GPIO/AFIO alternate-function pin init [med]",
+      "auto_named": false
     },
     "0x08016C5A": {
-      "name": "sub_08016c5a",
+      "name": "gpio_input_debounce_tick_1ms",
       "size": 166,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Dual GPIO debounce/state at 1ms [med]",
+      "auto_named": false
     },
     "0x08016D00": {
-      "name": "sub_08016d00",
+      "name": "iwdg_feed_thunk",
       "size": 4,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Tail-jumps to iwdg_feed (0x08013478) [high]",
+      "auto_named": false
     },
     "0x08016D04": {
-      "name": "sub_08016d04",
+      "name": "iwdg_init",
       "size": 36,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Inits watchdog prescaler/reload/enable [high]",
+      "auto_named": false
     },
     "0x08016D28": {
       "name": "sub_08016d28",
@@ -1867,39 +1867,39 @@
       "auto_named": true
     },
     "0x08016D9C": {
-      "name": "sub_08016d9c",
+      "name": "sensor_params_load_params",
       "size": 304,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads sensor calibration params block [med]",
+      "auto_named": false
     },
     "0x08016ECC": {
-      "name": "sub_08016ecc",
+      "name": "bootloader_magic_check_tick",
       "size": 124,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Checks 0xBBBB magic, counts faults [med]",
+      "auto_named": false
     },
     "0x08016F48": {
-      "name": "hal_sub_08016f48",
+      "name": "gpio_input_state_machine_a",
       "size": 1578,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOB)",
-      "auto_named": true
+      "comment": "Analog/digital input monitor state machine (10ms slot 8) [low]",
+      "auto_named": false
     },
     "0x08017572": {
-      "name": "sub_08017572",
+      "name": "gpio_output_load_params",
       "size": 166,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads GPIO output config params [med]",
+      "auto_named": false
     },
     "0x08017618": {
-      "name": "sub_08017618",
+      "name": "gpio_output_tick_10ms",
       "size": 208,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Drives GPIO outputs at 10ms [med]",
+      "auto_named": false
     },
     "0x080176E8": {
       "name": "sub_080176e8",
@@ -1916,11 +1916,11 @@
       "auto_named": true
     },
     "0x0801775C": {
-      "name": "sub_0801775c",
+      "name": "gpio_output_tick_100ms",
       "size": 396,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "GPIO output state machine at 100ms [med]",
+      "auto_named": false
     },
     "0x080178E8": {
       "name": "sub_080178e8",
@@ -1930,46 +1930,46 @@
       "auto_named": true
     },
     "0x080178F6": {
-      "name": "sub_080178f6",
+      "name": "adc_scale_load_params",
       "size": 154,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads ADC scale factors [med]",
+      "auto_named": false
     },
     "0x08017990": {
-      "name": "hal_sub_08017990",
+      "name": "gpio_input_state_machine_b",
       "size": 1138,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOA)",
-      "auto_named": true
+      "comment": "GPIOA analog-input monitor, 8-bit fault mask (fault 0x13) [low]",
+      "auto_named": false
     },
     "0x08017E02": {
-      "name": "sub_08017e02",
+      "name": "torque_adc_range_check_a",
       "size": 74,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Range-checks torque ADC channel A [med]",
+      "auto_named": false
     },
     "0x08017E4C": {
-      "name": "sub_08017e4c",
+      "name": "torque_adc_range_check_b",
       "size": 82,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Range-checks torque ADC channel B [med]",
+      "auto_named": false
     },
     "0x08017E9E": {
-      "name": "sub_08017e9e",
+      "name": "hw_context_init_pointers",
       "size": 464,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Initializes HW context default pointers [high]",
+      "auto_named": false
     },
     "0x0801806E": {
-      "name": "foc_sub_0801806e",
+      "name": "tim1_pwm_init",
       "size": 340,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1)",
-      "auto_named": true
+      "comment": "Configures TIM1 complementary PWM, deadtime, break [high]",
+      "auto_named": false
     },
     "0x080181C2": {
       "name": "sub_080181c2",
@@ -1979,32 +1979,32 @@
       "auto_named": true
     },
     "0x08018212": {
-      "name": "sub_08018212",
+      "name": "adc_consistency_tick_1ms",
       "size": 178,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Compares 3 ADC/FOC signals, error 0x09 [high]",
+      "auto_named": false
     },
     "0x080182C4": {
-      "name": "hal_sub_080182c4",
+      "name": "tim5_capture_tick",
       "size": 178,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (TIM5)",
-      "auto_named": true
+      "comment": "TIM5 input-capture speed/fault tick [med]",
+      "auto_named": false
     },
     "0x08018376": {
-      "name": "hal_sub_08018376",
+      "name": "gpioa_timer_pin_init",
       "size": 180,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOA)",
-      "auto_named": true
+      "comment": "GPIOA pin + timer-base init [med]",
+      "auto_named": false
     },
     "0x0801842A": {
-      "name": "sub_0801842a",
+      "name": "hal_gpio_config_all",
       "size": 930,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Configures all GPIO pins via HAL helper [med]",
+      "auto_named": false
     },
     "0x080187CC": {
       "name": "cadence_sensor_init_state",
@@ -2028,25 +2028,25 @@
       "auto_named": false
     },
     "0x08018C98": {
-      "name": "foc_sub_08018c98",
+      "name": "foc_isr_task_oc_fault_monitor",
       "size": 268,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1)",
-      "auto_named": true
+      "comment": "Overcurrent limits on duty currents, fault 0x27 [high]",
+      "auto_named": false
     },
     "0x08018DA4": {
-      "name": "sub_08018da4",
+      "name": "foc_fault_clear_tick_100ms",
       "size": 86,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Clears transient FOC fault after ticks [med]",
+      "auto_named": false
     },
     "0x08018DFA": {
-      "name": "foc_sub_08018dfa",
+      "name": "foc_adc_channel_map_select",
       "size": 370,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (ADC1)",
-      "auto_named": true
+      "comment": "Selects ADC channel map for motor variant 8 vs 0x17 [med]",
+      "auto_named": false
     },
     "0x08018F6C": {
       "name": "systick_check_countflag",
@@ -2063,11 +2063,11 @@
       "auto_named": true
     },
     "0x08018F86": {
-      "name": "lut_sub_08018f86",
+      "name": "torque_adc_lut_load_params",
       "size": 266,
       "subsystem": "control",
-      "comment": "References Flash .rodata lookup tables",
-      "auto_named": true
+      "comment": "Selects torque ADC LUTs by type [med]",
+      "auto_named": false
     },
     "0x08019090": {
       "name": "sub_08019090",
@@ -2077,11 +2077,11 @@
       "auto_named": true
     },
     "0x080190B4": {
-      "name": "sub_080190b4",
+      "name": "throttle_adc_state_tick",
       "size": 232,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Throttle ADC state machine (boot) [med]",
+      "auto_named": false
     },
     "0x0801919C": {
       "name": "sub_0801919c",
@@ -2091,11 +2091,11 @@
       "auto_named": true
     },
     "0x080191AC": {
-      "name": "sub_080191ac",
+      "name": "throttle_curve_load_params",
       "size": 284,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads throttle voltage curve params [med]",
+      "auto_named": false
     },
     "0x080192C8": {
       "name": "throttle_proc_tick_10ms",
@@ -2105,32 +2105,32 @@
       "auto_named": false
     },
     "0x080194DC": {
-      "name": "hal_sub_080194dc",
+      "name": "tim2_ch4_pwm_init",
       "size": 180,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOB)",
-      "auto_named": true
+      "comment": "TIM2 CH4 PWM output on PB11 with pin remap (not SPI1) [high]",
+      "auto_named": false
     },
     "0x08019590": {
-      "name": "hal_sub_08019590",
+      "name": "tim3_pwm_input_init",
       "size": 190,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (TIM3)",
-      "auto_named": true
+      "comment": "TIM3 PWM-input capture on PA7 (not SPI2) [high]",
+      "auto_named": false
     },
     "0x0801964E": {
-      "name": "hal_sub_0801964e",
+      "name": "tim5_pwm_input_init",
       "size": 190,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (TIM5)",
-      "auto_named": true
+      "comment": "TIM5 PWM-input capture on PA1 [high]",
+      "auto_named": false
     },
     "0x0801970C": {
-      "name": "foc_sub_0801970c",
+      "name": "tim8_encoder_init",
       "size": 146,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM8)",
-      "auto_named": true
+      "comment": "Initializes TIM8 encoder/Hall capture interface [med]",
+      "auto_named": false
     },
     "0x0801979E": {
       "name": "sub_0801979e",
@@ -2147,39 +2147,39 @@
       "auto_named": false
     },
     "0x08019892": {
-      "name": "usart3_sub_08019892",
+      "name": "usart3_init_9600",
       "size": 142,
       "subsystem": "usart_spi",
-      "comment": "Accesses USART3 registers",
-      "auto_named": true
+      "comment": "USART3 9600 8N1 init [high]",
+      "auto_named": false
     },
     "0x08019920": {
-      "name": "hal_sub_08019920",
+      "name": "usart3_deinit_pins",
       "size": 84,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOC)",
-      "auto_named": true
+      "comment": "Disables USART3, reconfigures PC10/PC11, removes pin remap [high]",
+      "auto_named": false
     },
     "0x08019974": {
-      "name": "usart3_sub_08019974",
+      "name": "usart3_tx_frame",
       "size": 554,
       "subsystem": "usart_spi",
-      "comment": "Accesses USART3 registers",
-      "auto_named": true
+      "comment": "Wrap CAN frame in 55AA..0D + CRC16, DMA TX [high]",
+      "auto_named": false
     },
     "0x08019B9E": {
-      "name": "usart3_sub_08019b9e",
+      "name": "usart3_dma_tx_setup",
       "size": 102,
       "subsystem": "usart_spi",
-      "comment": "Accesses USART3 registers",
-      "auto_named": true
+      "comment": "DMA1 channel 2 TX setup for USART3 DR [high]",
+      "auto_named": false
     },
     "0x08019C04": {
-      "name": "foc_isr_task_08019c04",
+      "name": "foc_isr_task_cadence_period",
       "size": 412,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Cadence edge timestamp ring-buffer and period measure [med]",
+      "auto_named": false
     },
     "0x08019DA0": {
       "name": "sub_08019da0",
@@ -2189,25 +2189,25 @@
       "auto_named": true
     },
     "0x08019DF0": {
-      "name": "sub_08019df0",
+      "name": "speed_sensor_load_params",
       "size": 548,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Loads wheel/cadence speed params [high]",
+      "auto_named": false
     },
     "0x0801A014": {
-      "name": "sub_0801a014",
+      "name": "speed_calc_tick_1ms",
       "size": 1216,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Wheel speed + rider power estimator [high]",
+      "auto_named": false
     },
     "0x0801A4D4": {
-      "name": "sub_0801a4d4",
+      "name": "foc_vector_magnitude",
       "size": 110,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Vector magnitude via sqrt approx [med]",
+      "auto_named": false
     },
     "0x0801A542": {
       "name": "NMI_Handler",
@@ -2217,25 +2217,25 @@
       "auto_named": false
     },
     "0x0801A576": {
-      "name": "hal_sub_0801a576",
+      "name": "nvic_irq_enable",
       "size": 94,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (NVIC, SCB)",
-      "auto_named": true
+      "comment": "NVIC IRQ enable + priority-byte config [high]",
+      "auto_named": false
     },
     "0x0801A5D4": {
-      "name": "hal_sub_0801a5d4",
+      "name": "scb_aircr_write",
       "size": 20,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (SCB)",
-      "auto_named": true
+      "comment": "SCB AIRCR priority-group write (VECTKEY) [high]",
+      "auto_named": false
     },
     "0x0801A5E8": {
-      "name": "hal_sub_0801a5e8",
+      "name": "scb_vtor_write",
       "size": 24,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (SCB)",
-      "auto_named": true
+      "comment": "SCB VTOR table-address write [high]",
+      "auto_named": false
     },
     "0x0801A600": {
       "name": "sub_0801a600",
@@ -2245,11 +2245,11 @@
       "auto_named": true
     },
     "0x0801A608": {
-      "name": "sub_0801a608",
+      "name": "foc_pi_step_b",
       "size": 124,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC PI step variant (clamped integral) [med]",
+      "auto_named": false
     },
     "0x0801A684": {
       "name": "sub_0801a684",
@@ -2259,18 +2259,18 @@
       "auto_named": true
     },
     "0x0801A68C": {
-      "name": "sub_0801a68c",
+      "name": "foc_pi_step_c",
       "size": 144,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC PI step variant C [med]",
+      "auto_named": false
     },
     "0x0801A71C": {
-      "name": "sub_0801a71c",
+      "name": "crc16_calc",
       "size": 36,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "CRC16 (poly 0xA001, MODBUS) calculator [high]",
+      "auto_named": false
     },
     "0x0801A740": {
       "name": "iir_filter_reset",
@@ -2287,39 +2287,39 @@
       "auto_named": false
     },
     "0x0801A778": {
-      "name": "sub_0801a778",
+      "name": "iir_filter_reset_inline",
       "size": 10,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Resets IIR filter state [high]",
+      "auto_named": false
     },
     "0x0801A782": {
-      "name": "sub_0801a782",
+      "name": "foc_pi_step_d",
       "size": 128,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC PI step variant D [med]",
+      "auto_named": false
     },
     "0x0801A802": {
-      "name": "sub_0801a802",
+      "name": "foc_rotation_step_b",
       "size": 54,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC rotation step variant B [med]",
+      "auto_named": false
     },
     "0x0801A838": {
-      "name": "foc_sub_0801a838",
+      "name": "tim1_ccr3_write_svpwm",
       "size": 168,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1)",
-      "auto_named": true
+      "comment": "Writes scaled SVPWM duty to TIM1 CCR1-3 + CCR4 [high]",
+      "auto_named": false
     },
     "0x0801A8E0": {
-      "name": "sub_0801a8e0",
+      "name": "foc_filter_chain_step",
       "size": 306,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Chains multiple IIR steps [med]",
+      "auto_named": false
     },
     "0x0801AA12": {
       "name": "sub_0801aa12",
@@ -2336,11 +2336,11 @@
       "auto_named": true
     },
     "0x0801AA3C": {
-      "name": "hal_sub_0801aa3c",
+      "name": "rcc_adc_prescaler_config",
       "size": 20,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "Writes RCC CFGR ADCPRE (bits 14-15) [high]",
+      "auto_named": false
     },
     "0x0801AA50": {
       "name": "rcc_ahb_clock_cmd",
@@ -2350,67 +2350,67 @@
       "auto_named": false
     },
     "0x0801AA68": {
-      "name": "hal_sub_0801aa68",
+      "name": "rcc_apb1enr_clock_cmd",
       "size": 24,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "RCC APB1ENR clock gate [high]",
+      "auto_named": false
     },
     "0x0801AA80": {
-      "name": "hal_sub_0801aa80",
+      "name": "rcc_apb1rstr_reset_cmd",
       "size": 24,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "RCC APB1RSTR peripheral reset [high]",
+      "auto_named": false
     },
     "0x0801AA98": {
-      "name": "hal_sub_0801aa98",
+      "name": "rcc_apb2enr_clock_cmd",
       "size": 24,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "RCC APB2ENR clock gate [high]",
+      "auto_named": false
     },
     "0x0801AAB0": {
-      "name": "hal_sub_0801aab0",
+      "name": "rcc_apb2rstr_reset_cmd",
       "size": 24,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "RCC APB2RSTR peripheral reset [high]",
+      "auto_named": false
     },
     "0x0801AAC8": {
-      "name": "hal_sub_0801aac8",
+      "name": "rcc_cir_byte_write",
       "size": 12,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "RCC byte-register write [low]",
+      "auto_named": false
     },
     "0x0801AAD4": {
-      "name": "hal_sub_0801aad4",
+      "name": "system_core_clock_update",
       "size": 182,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "SystemCoreClock/APB tree calculator [high]",
+      "auto_named": false
     },
     "0x0801AB8A": {
-      "name": "hal_sub_0801ab8a",
+      "name": "rcc_get_flag_status",
       "size": 42,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "RCC flag-status bit read [high]",
+      "auto_named": false
     },
     "0x0801ABB4": {
-      "name": "hal_sub_0801abb4",
+      "name": "rcc_get_int_status",
       "size": 18,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (RCC)",
-      "auto_named": true
+      "comment": "RCC interrupt-status read [med]",
+      "auto_named": false
     },
     "0x0801ABC6": {
-      "name": "sub_0801abc6",
+      "name": "comms_poll_tick",
       "size": 14,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Polls CAN + USART3 RX [high]",
+      "auto_named": false
     },
     "0x0801ABD4": {
       "name": "main_state_machine_tick",
@@ -2427,25 +2427,25 @@
       "auto_named": true
     },
     "0x0801B052": {
-      "name": "sub_0801b052",
+      "name": "foc_slew_limit_step",
       "size": 54,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Symmetric slew limiter [med]",
+      "auto_named": false
     },
     "0x0801B088": {
-      "name": "sub_0801b088",
+      "name": "foc_sqrt_approx",
       "size": 56,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Integer sqrt approximation [med]",
+      "auto_named": false
     },
     "0x0801B0C0": {
-      "name": "sub_0801b0c0",
+      "name": "foc_flux_observer_step",
       "size": 784,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC flux observer/main step [med]",
+      "auto_named": false
     },
     "0x0801B3D0": {
       "name": "SystemInit",
@@ -2455,25 +2455,25 @@
       "auto_named": false
     },
     "0x0801B4E4": {
-      "name": "flash_crc_sub_0801b4e4",
+      "name": "system_clock_init",
       "size": 148,
-      "subsystem": "flash_crc",
-      "comment": "Accesses Flash/FMC or CRC peripheral",
-      "auto_named": true
+      "subsystem": "system",
+      "comment": "FLASH latency + PLL/clock-tree init [high]",
+      "auto_named": false
     },
     "0x0801B578": {
-      "name": "foc_sub_0801b578",
+      "name": "tim_ti1_config",
       "size": 132,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1, TIM3, TIM4, TIM5, TIM8)",
-      "auto_named": true
+      "comment": "Input capture config for CH1 (CCMR1/CCER) [high]",
+      "auto_named": false
     },
     "0x0801B5FC": {
-      "name": "foc_sub_0801b5fc",
+      "name": "tim_ti2_config",
       "size": 140,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1, TIM3, TIM4, TIM5, TIM8)",
-      "auto_named": true
+      "comment": "Input capture config for CH2 (CCMR1/CCER) [high]",
+      "auto_named": false
     },
     "0x0801B688": {
       "name": "TIM1_CC_IRQHandler",
@@ -2525,18 +2525,18 @@
       "auto_named": true
     },
     "0x0801B764": {
-      "name": "sub_0801b764",
+      "name": "tim_main_output_cmd",
       "size": 24,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "BDTR.MOE (bit 15): arg1 != 0 ENABLES TIM1 motor outputs, arg1 == 0 disables them [high]",
+      "auto_named": false
     },
     "0x0801B77C": {
-      "name": "spi_sub_0801b77c",
+      "name": "rcc_reset_by_periph_base",
       "size": 560,
       "subsystem": "usart_spi",
-      "comment": "Accesses SPI registers",
-      "auto_named": true
+      "comment": "APB1/APB2 reset pulse by peripheral base (not SPI-specific) [high]",
+      "auto_named": false
     },
     "0x0801B9AC": {
       "name": "sub_0801b9ac",
@@ -2588,11 +2588,11 @@
       "auto_named": false
     },
     "0x0801B9FE": {
-      "name": "foc_sub_0801b9fe",
+      "name": "tim_ic_init",
       "size": 390,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1, TIM3, TIM4, TIM5, TIM8)",
-      "auto_named": true
+      "comment": "Input capture init, channel 0/4/8/12 = CH1..CH4 [high]",
+      "auto_named": false
     },
     "0x0801BB84": {
       "name": "sub_0801bb84",
@@ -2623,11 +2623,11 @@
       "auto_named": true
     },
     "0x0801BC22": {
-      "name": "foc_sub_0801bc22",
+      "name": "tim_oc2_init",
       "size": 122,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1, TIM8)",
-      "auto_named": true
+      "comment": "Output compare init CH2 (CCR2, CCMR1, CCER) [high]",
+      "auto_named": false
     },
     "0x0801BC9C": {
       "name": "sub_0801bc9c",
@@ -2637,11 +2637,11 @@
       "auto_named": true
     },
     "0x0801BCAA": {
-      "name": "foc_sub_0801bcaa",
+      "name": "tim_oc3_init",
       "size": 122,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1, TIM8)",
-      "auto_named": true
+      "comment": "Output compare init CH3 (CCR3, CCMR2, CCER) [high]",
+      "auto_named": false
     },
     "0x0801BD24": {
       "name": "sub_0801bd24",
@@ -2651,11 +2651,11 @@
       "auto_named": true
     },
     "0x0801BD30": {
-      "name": "foc_sub_0801bd30",
+      "name": "tim_oc4_init",
       "size": 94,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1)",
-      "auto_named": true
+      "comment": "Output compare init CH4 (CCR4, CCMR2, CCER) [high]",
+      "auto_named": false
     },
     "0x0801BD8E": {
       "name": "sub_0801bd8e",
@@ -2672,11 +2672,11 @@
       "auto_named": true
     },
     "0x0801BDA8": {
-      "name": "sub_0801bda8",
+      "name": "tim_pwm_input_config",
       "size": 132,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Configures paired CH1/CH2 PWM-input capture (not ADC/DMA) [high]",
+      "auto_named": false
     },
     "0x0801BE2C": {
       "name": "sub_0801be2c",
@@ -2749,11 +2749,11 @@
       "auto_named": true
     },
     "0x0801BE8E": {
-      "name": "foc_sub_0801be8e",
+      "name": "tim_timebase_init",
       "size": 166,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1, TIM3, TIM4, TIM5, TIM7, TIM8)",
-      "auto_named": true
+      "comment": "Timebase init: CR1, ARR, PSC, RCR, EGR [high]",
+      "auto_named": false
     },
     "0x0801BF34": {
       "name": "sub_0801bf34",
@@ -2770,11 +2770,11 @@
       "auto_named": true
     },
     "0x0801BF5C": {
-      "name": "lut_sub_0801bf5c",
+      "name": "foc_sincos_lut_step",
       "size": 152,
       "subsystem": "control",
-      "comment": "References Flash .rodata lookup tables",
-      "auto_named": true
+      "comment": "Sin/cos LUT dispatch step [med]",
+      "auto_named": false
     },
     "0x0801BFF4": {
       "name": "sub_0801bff4",
@@ -2798,18 +2798,18 @@
       "auto_named": true
     },
     "0x0801C020": {
-      "name": "sub_0801c020",
+      "name": "usart_it_config",
       "size": 46,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Sets/clears a USART interrupt enable bit in CR1/CR2/CR3 [high]",
+      "auto_named": false
     },
     "0x0801C04E": {
-      "name": "usart1_sub_0801c04e",
+      "name": "usart_init_generic",
       "size": 178,
       "subsystem": "usart_spi",
-      "comment": "Accesses USART1 registers",
-      "auto_named": true
+      "comment": "Generic USART CR/BRR init (called with 0x40004800) [high]",
+      "auto_named": false
     },
     "0x0801C100": {
       "name": "sub_0801c100",
@@ -2819,11 +2819,11 @@
       "auto_named": true
     },
     "0x0801C108": {
-      "name": "lut_sub_0801c108",
+      "name": "foc_trig_lut_dispatch",
       "size": 162,
       "subsystem": "control",
-      "comment": "References Flash .rodata lookup tables",
-      "auto_named": true
+      "comment": "Trig LUT jump-table dispatch [med]",
+      "auto_named": false
     },
     "0x0801C1AA": {
       "name": "sub_0801c1aa",
@@ -2840,11 +2840,11 @@
       "auto_named": true
     },
     "0x0801C1C0": {
-      "name": "sub_0801c1c0",
+      "name": "foc_abs_sqrt_step",
       "size": 340,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC abs + sqrt step [med]",
+      "auto_named": false
     },
     "0x0801C314": {
       "name": "ride_control_scheduler_1ms",
@@ -2861,18 +2861,18 @@
       "auto_named": false
     },
     "0x0801CBA6": {
-      "name": "sub_0801cba6",
+      "name": "ctrl_subsystem_init_all",
       "size": 54,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Inits all ctrl subsystems (reset/load) [high]",
+      "auto_named": false
     },
     "0x0801CBDC": {
-      "name": "sub_0801cbdc",
+      "name": "odometer_energy_tick_1s",
       "size": 120,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Odometer/energy counters at 1s [med]",
+      "auto_named": false
     },
     "0x0801CC54": {
       "name": "sub_0801cc54",
@@ -2882,18 +2882,18 @@
       "auto_named": true
     },
     "0x0801CD12": {
-      "name": "sub_0801cd12",
+      "name": "can_local_tick_and_report",
       "size": 66,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "CAN tick + periodic report dispatch [med]",
+      "auto_named": false
     },
     "0x0801CD54": {
-      "name": "sub_0801cd54",
+      "name": "can_ring_init",
       "size": 66,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Inits CAN RX ring buffer (10 entries) [high]",
+      "auto_named": false
     },
     "0x0801CD96": {
       "name": "sub_0801cd96",
@@ -2903,25 +2903,25 @@
       "auto_named": true
     },
     "0x0801CDA8": {
-      "name": "adc_sub_0801cda8",
+      "name": "global_ptr_table_init",
       "size": 5684,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "control",
+      "comment": "Global pointer-table initializer 0x20001AB8..0x20002A84 (NOT ADC/FOC) [high]",
+      "auto_named": false
     },
     "0x0801E3DC": {
-      "name": "foc_isr_task_0801e3dc",
+      "name": "foc_isr_task_diag_logger",
       "size": 196,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Diagnostic ring-buffer logger, threshold triggers [low]",
+      "auto_named": false
     },
     "0x0801E4A0": {
-      "name": "sub_0801e4a0",
+      "name": "foc_cmd_report_tick",
       "size": 94,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Periodic FOC command/report dispatch [med]",
+      "auto_named": false
     },
     "0x0801E4FE": {
       "name": "sub_0801e4fe",
@@ -2931,32 +2931,32 @@
       "auto_named": true
     },
     "0x0801E520": {
-      "name": "sub_0801e520",
+      "name": "foc_context_init",
       "size": 46,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Inits FOC context via pointer table [high]",
+      "auto_named": false
     },
     "0x0801E54E": {
-      "name": "sub_0801e54e",
+      "name": "foc_ptr_table_init",
       "size": 294,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Initializes FOC pointer table [high]",
+      "auto_named": false
     },
     "0x0801E674": {
-      "name": "sub_0801e674",
+      "name": "foc_cmd_sync_tick",
       "size": 266,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Syncs FOC command block to context [med]",
+      "auto_named": false
     },
     "0x0801E77E": {
-      "name": "sub_0801e77e",
+      "name": "foc_startup_calc",
       "size": 842,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "FOC startup calculations (float/div) [med]",
+      "auto_named": false
     },
     "0x0801EAC8": {
       "name": "sub_0801eac8",
@@ -2966,11 +2966,11 @@
       "auto_named": true
     },
     "0x0801EEF2": {
-      "name": "sub_0801eef2",
+      "name": "foc_context_clear_all",
       "size": 54,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Clears FOC contexts, returns base [med]",
+      "auto_named": false
     },
     "0x0801EF28": {
       "name": "sub_0801ef28",
@@ -2980,25 +2980,25 @@
       "auto_named": true
     },
     "0x0801EF38": {
-      "name": "foc_isr_task_0801ef38",
+      "name": "foc_isr_task_mode_select",
       "size": 378,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "FOC control-mode selector -> g_foc_cmd [med]",
+      "auto_named": false
     },
     "0x0801F0B2": {
-      "name": "hal_sub_0801f0b2",
+      "name": "bootloader_jump",
       "size": 42,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (SCB)",
-      "auto_named": true
+      "comment": "Jump to bootloader at 0x08000000 (VTOR/MSP/PSP + reset vec) [high]",
+      "auto_named": false
     },
     "0x0801F0DC": {
-      "name": "can_sub_0801f0dc",
+      "name": "can_rx_poll_1ms",
       "size": 224,
       "subsystem": "can",
-      "comment": "Accesses CAN1 controller registers",
-      "auto_named": true
+      "comment": "Poll FIFO0/1, push 13B ring [high]",
+      "auto_named": false
     },
     "0x0801F1BC": {
       "name": "system_app_init",
@@ -3008,11 +3008,11 @@
       "auto_named": false
     },
     "0x0801F240": {
-      "name": "sub_0801f240",
+      "name": "bootloader_flash_program",
       "size": 84,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Erases and programs 0x800 bytes at 0x08003000; the caller does the bootloader jump [high]",
+      "auto_named": false
     },
     "0x0801F294": {
       "name": "hw_sensor_comms_scheduler_1ms",
@@ -3029,18 +3029,18 @@
       "auto_named": false
     },
     "0x0801F830": {
-      "name": "sub_0801f830",
+      "name": "hw_subsystem_init_all",
       "size": 62,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Inits all HW/sensor subsystems [high]",
+      "auto_named": false
     },
     "0x0801F86E": {
-      "name": "foc_sub_0801f86e",
+      "name": "foc_isr_task_tim1_enable_gate",
       "size": 72,
       "subsystem": "foc_motor",
-      "comment": "Accesses motor/PWM/ADC (TIM1)",
-      "auto_named": true
+      "comment": "Enables TIM1 PWM when armed, no faults; writes CCRs [high]",
+      "auto_named": false
     },
     "0x0801F8B6": {
       "name": "sub_0801f8b6",
@@ -3050,11 +3050,11 @@
       "auto_named": true
     },
     "0x0801F8DC": {
-      "name": "usart3_sub_0801f8dc",
+      "name": "usart3_rx_poll_1ms",
       "size": 384,
       "subsystem": "usart_spi",
-      "comment": "Accesses USART3 registers",
-      "auto_named": true
+      "comment": "55AA frame RX state machine + CRC [high]",
+      "auto_named": false
     },
     "0x0801FA5C": {
       "name": "adc_sub_0801fa5c",
@@ -3064,95 +3064,95 @@
       "auto_named": true
     },
     "0x0801FB60": {
-      "name": "adc_sub_0801fb60",
+      "name": "profile2_default_writer",
       "size": 2208,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "MISFILED: writes factory defaults to profile2 RAM 0x20004B97 [high]",
+      "auto_named": false
     },
     "0x08020400": {
-      "name": "sub_08020400",
+      "name": "profile0_default_variant3_thunk",
       "size": 6,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Calls profile0_default_writer(3); does not touch profile 3 [high]",
+      "auto_named": false
     },
     "0x08020406": {
-      "name": "sub_08020406",
+      "name": "boot_config_block_init",
       "size": 38,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Inits boot config block constants [low]",
+      "auto_named": false
     },
     "0x0802042C": {
-      "name": "adc_sub_0802042c",
+      "name": "profile1_default_writer",
       "size": 2208,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "MISFILED: writes factory defaults to profile1 RAM 0x20004689 [high]",
+      "auto_named": false
     },
     "0x08020CCC": {
-      "name": "adc_sub_08020ccc",
+      "name": "profile0_default_writer",
       "size": 2202,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "MISFILED: writes factory defaults to profile0 RAM 0x2000417B [high]",
+      "auto_named": false
     },
     "0x08021566": {
-      "name": "adc_sub_08021566",
+      "name": "profile0_memset_zero",
       "size": 22,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "MISFILED: memsets profile0 block 0x2000417B length 0x50E [high]",
+      "auto_named": false
     },
     "0x0802157C": {
-      "name": "sub_0802157c",
+      "name": "eeprom_flag_clear",
       "size": 20,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Writes 0xFFFFFFFF to EEPROM flag [low]",
+      "auto_named": false
     },
     "0x08021590": {
-      "name": "sub_08021590",
+      "name": "param_profile_write_variant",
       "size": 146,
-      "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Writes profile variant defaults (1/2/3) [high]",
+      "auto_named": false
     },
     "0x08021622": {
-      "name": "adc_sub_08021622",
+      "name": "profile3_default_writer",
       "size": 2606,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "MISFILED: writes factory defaults (profile3 0x200050A5) [high]",
+      "auto_named": false
     },
     "0x08022050": {
-      "name": "adc_sub_08022050",
+      "name": "profile3_memset_zero",
       "size": 28,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "MISFILED: memsets profile3 block 0x200050A5 length 0x50E [high]",
+      "auto_named": false
     },
     "0x0802206C": {
-      "name": "sub_0802206c",
+      "name": "param_string_scan",
       "size": 36,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Scans string slots for first zero [low]",
+      "auto_named": false
     },
     "0x08022090": {
-      "name": "sub_08022090",
+      "name": "param_store_init_defaults",
       "size": 432,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Inits param store flags/pointers [med]",
+      "auto_named": false
     },
     "0x08022240": {
-      "name": "sub_08022240",
+      "name": "ctrl_to_param_sync",
       "size": 94,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Syncs ctrl status to param store [med]",
+      "auto_named": false
     },
     "0x0802229E": {
       "name": "ctrl_to_foc_sync_1ms",
@@ -3162,25 +3162,25 @@
       "auto_named": false
     },
     "0x08022322": {
-      "name": "adc_sub_08022322",
+      "name": "can_config_apply_flash_cmd",
       "size": 404,
-      "subsystem": "foc_motor",
-      "comment": "Calls ADC HAL helpers",
-      "auto_named": true
+      "subsystem": "flash_crc",
+      "comment": "Applies CAN mailbox config to flash, forwards flash-save cmd [med]",
+      "auto_named": false
     },
     "0x080224B6": {
-      "name": "sub_080224b6",
+      "name": "param_to_ctrl_sync",
       "size": 440,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Expands param bits into ctrl context [med]",
+      "auto_named": false
     },
     "0x0802266E": {
-      "name": "hal_sub_0802266e",
+      "name": "uart_can_bridge_boot_handshake",
       "size": 418,
       "subsystem": "system",
-      "comment": "Accesses system/HAL peripherals (GPIOB)",
-      "auto_named": true
+      "comment": "UART<->CAN bridge + bootloader handshake check [med]",
+      "auto_named": false
     },
     "0x08022810": {
       "name": "sub_08022810",
@@ -3197,18 +3197,18 @@
       "auto_named": true
     },
     "0x08022846": {
-      "name": "sub_08022846",
+      "name": "foc_to_ctrl_sync_tick",
       "size": 104,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Syncs FOC outputs to ctrl context [med]",
+      "auto_named": false
     },
     "0x080228AE": {
-      "name": "foc_isr_task_080228ae",
+      "name": "foc_isr_task_cmd_latch",
       "size": 120,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Latches g_foc_cmd to ISR context (channel-swap aware) [high]",
+      "auto_named": false
     },
     "0x08022926": {
       "name": "hw_to_ctrl_sync_1ms",
@@ -3218,25 +3218,25 @@
       "auto_named": false
     },
     "0x08022A2E": {
-      "name": "sub_08022a2e",
+      "name": "can_to_usart3_router",
       "size": 200,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Routes CAN RX to UART3/local [high]",
+      "auto_named": false
     },
     "0x08022AF6": {
-      "name": "foc_isr_task_08022af6",
+      "name": "foc_isr_task_cmd_scale_pack",
       "size": 184,
       "subsystem": "foc_motor",
-      "comment": "Called directly from TIM1_CC_IRQHandler (FOC loop)",
-      "auto_named": true
+      "comment": "Scales Park voltages /10000, packs final g_foc_cmd [high]",
+      "auto_named": false
     },
     "0x08022BAE": {
-      "name": "sub_08022bae",
+      "name": "param_profile_select_by_code",
       "size": 158,
       "subsystem": "control",
-      "comment": "",
-      "auto_named": true
+      "comment": "Selects profile by code 0x2111/... [med]",
+      "auto_named": false
     },
     "0x08022C4C": {
       "name": "main",
@@ -3253,25 +3253,25 @@
       "auto_named": false
     },
     "0x08022E66": {
-      "name": "__aeabi_helper_08022e66",
+      "name": "__aeabi_dadd",
       "size": 326,
       "subsystem": "stdlib",
-      "comment": "ARM EABI / C runtime helper",
-      "auto_named": true
+      "comment": "Software double add; delegates to dadd_core, fixes NaN/Inf [high]",
+      "auto_named": false
     },
     "0x08022FAC": {
-      "name": "__aeabi_helper_08022fac",
+      "name": "__aeabi_ui2d",
       "size": 40,
       "subsystem": "stdlib",
-      "comment": "ARM EABI / C runtime helper",
-      "auto_named": true
+      "comment": "Software unsigned-int->double conversion [high]",
+      "auto_named": false
     },
     "0x08022FD4": {
-      "name": "__aeabi_helper_08022fd4",
+      "name": "__aeabi_dmul",
       "size": 340,
       "subsystem": "stdlib",
-      "comment": "ARM EABI / C runtime helper",
-      "auto_named": true
+      "comment": "Software double multiply; 64-bit mantissa product [high]",
+      "auto_named": false
     },
     "0x08023128": {
       "name": "__aeabi_dadd_core",
