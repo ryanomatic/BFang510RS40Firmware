@@ -160,6 +160,7 @@ def _precompute_waveform(
     freehub_slack_deg: float = 0.0,
     duration_ms: int,
     rng: random.Random,
+    samples_per_ms: int = 1,
 ) -> tuple[tuple[int, ...], tuple[float, ...], tuple[bool, ...]]:
     base_zero = 750 + thermal_zero_offset_mv
     span = peak_mv - base_zero
@@ -172,9 +173,12 @@ def _precompute_waveform(
     next_back_deg = 2.5
     twitch_ms = 40.0 if back_twitch_deg > 0.0 else 0.0
 
-    for t in range(duration_ms):
+    if samples_per_ms not in (1, 2):
+        raise ValueError("Expected one or two samples per millisecond")
+    for tick in range(duration_ms * samples_per_ms):
+        t = tick / samples_per_ms
         if back_twitch_deg > 0.0 and t < twitch_ms:
-            twitch_progress += back_twitch_deg / twitch_ms
+            twitch_progress += back_twitch_deg / twitch_ms / samples_per_ms
             if twitch_progress >= next_back_deg:
                 next_back_deg += 2.5
                 back_flags.append(True)
@@ -186,7 +190,7 @@ def _precompute_waveform(
             back_flags.append(False)
             t_fwd = t - twitch_ms
             rpm_now = target_rpm * min(1.0, (t_fwd + 20.0) / accel_ms)
-            fwd_deg += (rpm_now * 360.0) / 60000.0
+            fwd_deg += (rpm_now * 360.0) / 60000.0 / samples_per_ms
             phase_deg = start_phase_deg + fwd_deg
             s = abs(math.sin(math.radians(phase_deg)))
             asym = 1.0 if ((int(phase_deg // 180.0)) % 2 == 0) else lr_asym
@@ -453,13 +457,13 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec, *, period_ms: int = 10,
     max_curr_10ma = 6000
     iir_alpha = p.iir_alpha
 
-    if period_ms not in (5, 10):
-        raise ValueError("Expected a 5 or 10 ms pedal period")
-    if period_ms == 5:
-        # Approximate the same time constants over two half steps.
-        iir_alpha = round(16384 * (1 - math.sqrt(1 - iir_alpha / 16384)))
-        ramp_up_step_q //= 2
-        ramp_down_step_q = -((-ramp_down_step_q) // 2)
+    if period_ms not in (2, 4, 5, 10):
+        raise ValueError("Expected a 2, 4, 5 or 10 ms pedal period")
+    if period_ms != 10:
+        # Approximate the same time constants at the experimental pedal rate.
+        iir_alpha = round(16384 * (1 - (1 - iir_alpha / 16384) ** (period_ms / 10)))
+        ramp_up_step_q = ramp_up_step_q * period_ms // 10
+        ramp_down_step_q = -((-ramp_down_step_q) * period_ms // 10)
 
     prev_dir = 0
     forward_edges = 0
@@ -532,7 +536,7 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec, *, period_ms: int = 10,
             cadence_rpm = 0
             cad_acc = 0
 
-        # 2) Torque and PAS (5 ms is a model-only experiment)
+        # 2) Torque and PAS (non-stock periods are model-only experiments)
         if (t + sched_phase) % period_ms == 0:
             thresh_mv = (dyn_zero_mv + p.startup_off_mv) if pas_assist_demand == 0 else p.run_thresh_mv
             if raw_mv <= thresh_mv:
@@ -546,8 +550,8 @@ def run_trial_fast(p: ExtractedParams, trial: TrialSpec, *, period_ms: int = 10,
                 held_torque = filtered_torq
             else:
                 k = p.zero_cadence_decay_k if cadence_rpm == 0 else cadence_rpm * 8
-                if period_ms == 5:
-                    held_torque = int(held_torque * math.sqrt(k / (k | 1)))
+                if period_ms != 10:
+                    held_torque = int(held_torque * (k / (k | 1)) ** (period_ms / 10))
                 else:
                     held_torque = (held_torque * k) // (k | 1)
 
