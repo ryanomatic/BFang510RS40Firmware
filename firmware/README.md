@@ -14,7 +14,7 @@ Modified builds of the stock Bafang M510RS firmware `M510RSC4814F804002.4_G522_2
 | File | Pedal assist | Throttle | Choose it if |
 |---|---|---|---|
 | [`M510RS_v4.1_alpha.bin`](M510RS_v4.1_alpha.bin) | Faster, natural feel | Not enabled | You have no throttle. **Start here.** |
-| [`M510RS_v4.1_beta.bin`](M510RS_v4.1_beta.bin) | Slightly faster again, experimental | Not enabled | You tried Alpha and want a sharper start |
+| [`M510RS_v4.1_beta.bin`](M510RS_v4.1_beta.bin) | Slightly faster again in simulation; **untested on a bike** | Not enabled | You tried Alpha and want a sharper start |
 | [`M510RS_v4.1_alpha_throttle.bin`](M510RS_v4.1_alpha_throttle.bin) | Same tuning as Alpha | On, throttle speed limiter switched off | Superseded by v2; kept for reference |
 | [`M510RS_v4.1_alpha_throttle_v2.bin`](M510RS_v4.1_alpha_throttle_v2.bin) | Same tuning as Alpha | On, limited to 60 km/h (37 mph) | You have a throttle |
 | [Stock](../M510RSC4814F804002.4_G522_250W.bin) ([zip](../backup/M510RSC4814F804002.4_G522_250W_STOCK_BACKUP.zip)) | Factory | Not enabled | You want to go back to the original |
@@ -48,6 +48,17 @@ Alpha's pedal tuning plus support for a 5 V Hall thumb throttle:
 
 ### V4.1 Alpha + Throttle v2
 The same as v1 except for the speed limiter. v2 leaves the limiter on and raises its ceiling from 25 to 60 km/h. It was made to remove a throttle cap of roughly 13 to 18 mph.
+
+## Ride feedback
+
+Impressions from the maintainer's own riding, not measurements:
+
+| Build | Ridden? | Feedback |
+|---|---|---|
+| V4.1 Alpha | Yes | Fantastic, and far more responsive than stock |
+| V4.1 Alpha + Throttle v2 | Yes | Fantastic, but the throttle isn't super powerful |
+| V4.1 Alpha + Throttle (v1) | Yes | Fantastic, but the throttle isn't super powerful |
+| V4.1 Beta | **No** | Untested on a bike |
 
 ## Simulated pedal response
 
