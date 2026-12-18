@@ -5,6 +5,22 @@ Workspace for reverse-engineering, labeling, tuning, and rebuilding `M510RSC4814
 ## Download Firmware
 Ready-built versions, what each one does, and flashing warnings: **[`firmware/`](firmware/README.md)**.
 
+## Pedal response
+
+Simulated time from the start of a pedal stroke to commanded assist. Lower is faster. The 95th percentile shows how long the slower starts take.
+
+| Timing in milliseconds | Stock | V4.1 Alpha | V4.1 Beta |
+|---|---:|---:|---:|
+| First assist (0.5 A), average | 221 | 64 | 60 |
+| First assist, 95th percentile | 683 | 235 | 250 |
+| Half peak current, average | 337 | 122 | 115 |
+| Half peak current, 95th percentile | 733 | 349 | 342 |
+| Cutout, feet off / resting | 60 / 60 | 63 / 91 | 63 / 91 |
+
+Alpha reached first assist about **71% sooner** than stock on average. Beta was 4 ms quicker than Alpha on average but 15 ms slower at the 95th percentile. Both took longer than stock to cut power with feet resting on the pedals.
+
+These are model estimates from 1,000 starts per profile (seed 42) and separate cutout scenarios. Half peak uses each trial's peak current with a 1 A minimum threshold. See [ride feedback](firmware/README.md#ride-feedback) for actual bike impressions.
+
 ## Firmware Summary
 - **Target MCU**: GigaDevice **GD32F303** (ARM Cortex-M4, Thumb-2 little-endian, STM32F103-compatible peripheral map, soft-float EABI)
 - **Compiler / Runtime**: Keil MDK / ARMCC (`__main`, `__scatterload`, `__decompress1`, `Region$$Table`)
