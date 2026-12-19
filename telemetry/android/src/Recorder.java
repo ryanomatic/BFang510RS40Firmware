@@ -15,6 +15,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
 public class Recorder extends Service implements SensorEventListener, LocationListener {
+    final Telemetry telemetry=new Telemetry();
     static volatile Recorder active;
     static volatile String status="Ready", file="", gps="Off";
     static volatile long frames, started, last, errors, malformed, accel;
@@ -103,6 +104,8 @@ public class Recorder extends Service implements SensorEventListener, LocationLi
                 try(Rh02 adapter=new Rh02()){
                     adapter.open(m,d);
                     Slcan parser=new Slcan();
+                    telemetry.reset();
+                    parser.telemetry=telemetry;
                     status="Silent capture"; last=0;
                     add(SystemClock.elapsedRealtimeNanos()+",OPEN,,,,,,,");
                     long check=0;
@@ -116,7 +119,7 @@ public class Recorder extends Service implements SensorEventListener, LocationLi
                         if(SystemClock.elapsedRealtime()-check>500){
                             check=SystemClock.elapsedRealtime();
                             if(!d.equals(Rh02.find(m))) {
-                                errors++; add(SystemClock.elapsedRealtimeNanos()+",DISCONNECT,,,,,,,"); break;
+                                telemetry.reset(); errors++; add(SystemClock.elapsedRealtimeNanos()+",DISCONNECT,,,,,,,"); break;
                             }
                         }
                         if(n<=0) SystemClock.sleep(5);

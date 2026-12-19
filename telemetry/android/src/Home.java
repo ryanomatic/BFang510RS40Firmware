@@ -14,8 +14,8 @@ import java.util.Locale;
 public class Home extends Activity {
     final int mint=0xff70ead0, muted=0xffabc2ce, bg=0xff0a151e;
     LinearLayout page;
-    TextView adapter,state,total,stats,path;
-    Button action,allow;
+    TextView adapter,state,total,stats,path,dash;
+    Button action,allow,share;
     CheckBox gps;
     EditText label;
     UsbManager usb;
@@ -45,15 +45,18 @@ public class Home extends Activity {
         });
         page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(22),dp(20),dp(22),dp(28)); view.addView(page); setContentView(view);
-        text("RIDE TRACE     /     M510 RS",14,mint,0).setLetterSpacing(.12f);
+        text("RIDE TRACE     /     M510 RS     1.1",14,mint,0).setLetterSpacing(.12f);
         adapter=text("",15,muted,12);
         state=text("",23,Color.WHITE,18);
-        total=text("",38,mint,4);
+        text("LIVE   /   Estimated from CAN",13,muted,12);
+        dash=text("",19,mint,4);
+        dash.setLineSpacing(dp(5),1);
+        total=text("",20,Color.WHITE,10);
         stats=text("",15,Color.WHITE,10);
         stats.setTypeface(Typeface.MONOSPACE); stats.setLineSpacing(dp(4),1);
         stats.setBackgroundColor(0xff142938); stats.setPadding(dp(14),dp(12),dp(14),dp(12));
         text("Firmware / test label",14,muted,18);
-        label=put(new EditText(this),0); label.setSingleLine(); label.setText("baseline");
+        label=put(new EditText(this),0); label.setSingleLine(); label.setText(getPreferences(0).getString("label","baseline"));
         label.setId(101);
         gps=put(new CheckBox(this),4); gps.setText("Include GPS coordinates in CSV");
         gps.setOnClickListener(v->{
@@ -75,13 +78,16 @@ public class Home extends Activity {
             UsbDevice d=Rh02.find(usb);
             if(d==null||!usb.hasPermission(d)) return;
             String name=label.getText().toString().replaceAll("[^a-zA-Z0-9._-]","_");
+            getPreferences(0).edit().putString("label",name).apply();
             startForegroundService(new Intent(this,Recorder.class).putExtra("label",name.substring(0,Math.min(40,name.length())))
                 .putExtra("gps",gps.isChecked()&&granted(Manifest.permission.ACCESS_FINE_LOCATION)));
             action.setEnabled(false);
         });
+        share=button("Share saved ride",0xffa9c6dc);
+        share.setOnClickListener(v->RideFiles.choose(this));
         path=text("",14,muted,16);
         text("Listen only   /   250 kbit/s   /   Classic CAN",13,mint,8);
-        text("Set up while stationary. GPS logs contain precise locations. No uploads.",13,muted,8);
+        text("Set up while stationary. GPS logs contain precise locations. Share only with trusted recipients.",13,muted,8);
         if(Build.VERSION.SDK_INT>=33 && !granted(Manifest.permission.POST_NOTIFICATIONS) && b==null)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},1);
     }
@@ -92,7 +98,10 @@ public class Home extends Activity {
     Runnable refresh=new Runnable(){
         public void run(){
             long now=SystemClock.elapsedRealtime(),n=Recorder.frames;
-            boolean live=Recorder.active!=null;
+            Recorder session=Recorder.active;
+            boolean live=session!=null;
+            share.setEnabled(!live);
+            dash.setText(live?session.telemetry.display(now):"Start recording for live data");
             UsbDevice d=Rh02.find(usb);
             boolean ok=d!=null&&usb.hasPermission(d);
             adapter.setText(d==null?"Connect one RH02 Elite":ok?"RH02 Elite   /   USB authorized":"RH02 Elite   /   Permission needed");
@@ -109,7 +118,7 @@ public class Home extends Activity {
                 "\nIDs "+Recorder.ids+"   Drops "+Recorder.dropped+"   USB "+Recorder.errors+
                 "\nMalformed "+Recorder.malformed+"   IMU "+Recorder.accel+"\nGPS "+Recorder.gps);
             path.setText("Downloads / RideTrace\n"+Recorder.file);
-            handler.postDelayed(this,1000);
+            handler.postDelayed(this,live?250:1000);
         }
     };
     protected void onResume(){super.onResume(); refresh.run();}

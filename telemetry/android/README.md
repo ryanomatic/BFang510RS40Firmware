@@ -1,6 +1,6 @@
-# Ride Trace 1.0 beta
+# Ride Trace 1.1 beta
 
-Android 10+ local test APK for a single Jhoinrch RH02 Elite running STM32G431 SLCAN 100. The Android implementation is untested on a phone. No network permission, cloud sync or controller programming. No automatic CAN bitrate detection.
+Android 10+ local test APK for a single Jhoinrch RH02 Elite running STM32G431 SLCAN 100. Installation and the file chooser were verified on Android 13 on an Armor 22. Dashboard decoding passed desktop replay of 13,717 frames. Live dashboard operation and transfer to a receiving device still need field verification. No network permission, cloud sync or controller programming. No automatic CAN bitrate detection.
 
 ## First test
 
@@ -30,6 +30,18 @@ CAN columns contain SLCAN type, hex identifier, DLC and hex payload. Preserve le
 
 Use build.ps1 with a kit directory containing a jdk17* folder, Android SDK platform android-35 and build tools folder android-15 (35.0.0). Output is in ride adjacent to the kit. The local development key in that ignored folder is for testing only. Keep it private for installing updates. No signing key is distributed.
 
-    javac -d build/ride/tests telemetry/android/src/Slcan.java telemetry/android/ParserTest.java
+    javac -d build/ride/tests telemetry/android/src/Slcan.java telemetry/android/src/Telemetry.java telemetry/android/ParserTest.java telemetry/android/ReplayTest.java
     java -cp build/ride/tests io.ride.rh02.ParserTest
     powershell -File telemetry/android/build.ps1
+
+## Dashboard and wireless export
+
+The live panel uses provisional mappings from the [related Bafang protocol](https://github.com/OpenSourceEBike/Bafang_M500_M600/blob/main/CANBUS/readme.md) and the V4.1 Alpha throttle recording. It shows the display request, not a measured motor assist output. Speed, current and voltage update about four times per second. Torque input and cadence arrive about every two seconds. Missing reports expire. Raw torque is not calibrated in Nm.
+
+Stop recording, tap Share saved ride and select a CSV. Choose Quick Share for a supported nearby receiver, or another installed file transfer app. Android handles the transfer. No wireless debugging is needed. CSVs can contain precise GPS coordinates.
+
+For a matched comparison run the following in the repository root. A JSON file with the same stem and a firmware field supplies the label when --label is omitted.
+
+    python tools/compare_rides.py alpha.csv candidate.csv --label "Alpha throttle" --label "Candidate"
+
+The first recording alone cannot establish an improvement. Use comparable loads, durations and modes. Reports have insufficient time resolution for measuring engagement or cutoff delay.

@@ -7,6 +7,7 @@ final class Slcan {
     private final StringBuilder line = new StringBuilder();
     private boolean overflow;
     int malformed;
+    Telemetry telemetry;
     void accept(byte[] data, int count, long ns, Sink sink) {
         for (int i=0; i<count; i++) {
             int c=data[i]&255;
@@ -33,6 +34,7 @@ final class Slcan {
         if(dlc>8 || Long.parseLong(id,16)>(end==9?0x1fffffff:0x7ff) || s.length()!=end+1+2*bytes) {
             malformed++; return;
         }
+        if (kind=='T' && telemetry!=null) telemetry.update(ns/1000000,id,s.substring(end+1));
         sink.frame(id,ns+",CAN,"+kind+","+id+","+dlc+","+s.substring(end+1)+",,,");
     }
 }
