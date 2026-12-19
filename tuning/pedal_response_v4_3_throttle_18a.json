@@ -1,0 +1,85 @@
+{
+  "profile_name": "M510RS_v4.3_throttle_18A_bench",
+  "description": "V4.3 throttle bench profile with rider-power current parameter set to 18 A.",
+  "force_override_eeprom": true,
+  "torque_sensor": {
+    "zero_mv": 750,
+    "running_threshold_mv": 760,
+    "startup_deadzone_offset_mv": 160,
+    "dynamic_rezero_enabled": true,
+    "dynamic_rezero_max_mv": 767,
+    "iir_alpha": 14848,
+    "gate_only_deadzone": true
+  },
+  "pas_start": {
+    "start_degree_deg": 5,
+    "start_torque_override_param": 30,
+    "min_start_edges": 2,
+    "start_torque_override_scale_mv": 10,
+    "startup_cad_eff_floor": 800,
+    "zero_cadence_decay_k": 4
+  },
+  "soft_start_ramp": {
+    "min_ramp_ticks_10ms": 12,
+    "max_ramp_ticks_10ms": 82,
+    "ramp_down_ticks_10ms": 20,
+    "start_sensitivity_by_level": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "motor_current_slew": {
+    "pas_ramp_up_raw": 350
+  },
+  "throttle": {
+    "assist_mode": 3,
+    "start_voltage_dv": 12,
+    "full_voltage_dv": 32,
+    "low_fault_voltage_dv": 6,
+    "high_fault_voltage_dv": 47,
+    "min_start_speed_raw": 0,
+    "speed_limit_enabled": false,
+    "voltage_mode_enabled": false,
+    "ramp_sensitivity_by_level": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "current_pct_by_level": [
+      30,
+      40,
+      50,
+      60,
+      70,
+      78,
+      85,
+      92,
+      100
+    ],
+    "speed_pct_by_level": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+    ]
+  },
+  "rider_power_current_a": 18
+}

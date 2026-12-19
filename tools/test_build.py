@@ -41,6 +41,22 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Unexpected firmware byte"):
             tuning.verify_packed_binary(cfg, bytes(image), len(image))
 
+    def test_18a_changes_only_rider_power_descriptors(self):
+        cfg = json.loads((ROOT / "tuning/pedal_response_v4_3_throttle_18a.json").read_text())
+        stock = Path(tuning.DEFAULT_BIN).read_bytes()[tuning.HEADER_SIZE:]
+        changed, _ = tuning.build_patches(cfg, stock)
+        del cfg["rider_power_current_a"]
+        baseline, _ = tuning.build_patches(cfg, stock)
+        extra = [patch for patch in changed if patch not in baseline]
+        self.assertTrue(all(patch in changed for patch in baseline))
+        descriptors = tuning.scan_descriptors(stock)[0x00B5]
+        self.assertEqual(len(extra), 2 * len(descriptors))
+        for row in descriptors:
+            value = next(p for p in extra if int(p["addr"], 16) == row["rec_va"] + 10)
+            flags = next(p for p in extra if int(p["addr"], 16) == row["rec_va"] + 12)
+            self.assertEqual(value["u16"], 18)
+            self.assertEqual(flags["u8"], row["flags"] & ~3)
+
     def test_bad_layout(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "bad.bin"

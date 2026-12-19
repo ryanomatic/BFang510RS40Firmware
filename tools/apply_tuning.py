@@ -211,6 +211,12 @@ def build_patches(cfg: dict, payload: bytes) -> tuple[list[dict], list[tuple]]:
     for i, s_val in enumerate(sens_list):
         param_map.append((f"soft_start_ramp.start_sensitivity_lvl{i+1}", 0x0084 + i, s_val))
 
+    current = cfg.get("rider_power_current_a")
+    if current is not None:
+        if type(current) is not int or not 1 <= current <= 18:
+            raise ValueError("rider_power_current_a must be a whole number in 1..18")
+        param_map.append(("rider_power_current_a", 0x00B5, current))
+
     thr = cfg.get("throttle")
     if thr is not None:
         assist_mode = int(thr.get("assist_mode", 0))
