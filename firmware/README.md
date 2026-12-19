@@ -9,6 +9,10 @@ Modified builds of the stock Bafang M510RS firmware `M510RSC4814F804002.4_G522_2
 > - **The throttle builds can move the bike without pedaling, including from a standstill.**
 > - **The throttle builds may not be street legal.** They raise or disable the throttle speed limit. Check your local rules.
 
+## V5 bench build
+
+V5 promotes the V4.3 throttle tuning with the 18 A rider-power setting. See the [V5 bench notes](../V5_BENCH.md) for the short-stroke results and build command.
+
 ## Which one do I want?
 
 | File | Pedal assist | Throttle | Choose it if |

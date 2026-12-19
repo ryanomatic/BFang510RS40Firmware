@@ -45,3 +45,5 @@ For a matched comparison run the following in the repository root. A JSON file w
     python tools/compare_rides.py alpha.csv candidate.csv --label "Alpha throttle" --label "Candidate"
 
 The first recording alone cannot establish an improvement. Use comparable loads, durations and modes. Reports have insufficient time resolution for measuring engagement or cutoff delay.
+
+For existing recordings, tools/ride_can.py inventories CAN IDs and intervals. tools/ride_timeline.py renders an HTML timeline and a decoded CSV for Bafang captures containing the expected message IDs. check_csv.py summarizes recording integrity without printing GPS coordinates. The Windows reconnect helper requires a paired Armor 22 and its last endpoint in the ignored build/ride/phone-endpoint.txt file.

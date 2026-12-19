@@ -72,7 +72,7 @@ class Trace:
 
 
 def candidates():
-    base = json.loads((ROOT / 'tuning/pedal_response_v4_3_throttle_18a.json').read_text())
+    base = json.loads((ROOT / 'tuning/pedal_response_v5_throttle_18a.json').read_text())
     base.pop('rider_power_current_a')  # The model represents motor command, not battery-current limiting.
     yield 'V4.3', base
     for label, gate, alpha, floor in (

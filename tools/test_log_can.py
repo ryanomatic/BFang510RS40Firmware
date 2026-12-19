@@ -16,6 +16,14 @@ class TestLogger(unittest.TestCase):
         self.assertEqual([c.args[0] for c in port.write.call_args_list],
                          [b'C\r',b'S5\r',b'L\r',b'C\r'])
 
+    def test_rh02_silent_only(self):
+        port = Mock()
+        port.read.side_effect = [b'#\r', b'#\r', b'#1']
+        with self.assertRaises(RuntimeError):
+            log_can.capture(port, io.StringIO(), 1, 250000, rh02=True)
+        self.assertEqual([c.args[0] for c in port.write.call_args_list],
+                         [b'C\r', b'MF\r', b'S5\r', b'OS\r', b'C\r'])
+
     def test_no_active_fallback(self):
         port = Mock()
         port.read.side_effect = [b'\r',b'\r',b'\x07']

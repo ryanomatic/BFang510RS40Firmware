@@ -1,6 +1,6 @@
 {
-  "profile_name": "M510RS_v4.3_throttle_18A_bench",
-  "description": "V4.3 throttle bench profile with rider-power current parameter set to 18 A.",
+  "profile_name": "M510RS_v5_throttle_18A_bench",
+  "description": "V5 bench release. V4.3 pedal and throttle tuning with the 18 A rider-power setting.",
   "force_override_eeprom": true,
   "torque_sensor": {
     "zero_mv": 750,

@@ -42,7 +42,7 @@ class BuildTests(unittest.TestCase):
             tuning.verify_packed_binary(cfg, bytes(image), len(image))
 
     def test_18a_changes_only_rider_power_descriptors(self):
-        cfg = json.loads((ROOT / "tuning/pedal_response_v4_3_throttle_18a.json").read_text())
+        cfg = json.loads((ROOT / "tuning/pedal_response_v5_throttle_18a.json").read_text())
         stock = Path(tuning.DEFAULT_BIN).read_bytes()[tuning.HEADER_SIZE:]
         changed, _ = tuning.build_patches(cfg, stock)
         del cfg["rider_power_current_a"]

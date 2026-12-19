@@ -13,10 +13,10 @@ After tools/build_throttle_series.py run python tools/compare_sampling.py. Both 
 
 ## CAN capture
 
-Check exact adapter firmware first. tools/log_can.py requires a serial SLCAN device supporting acknowledged C, S and silent L commands. It does not support candleLight/gs_usb or assume all CANable variants implement L. Use a verified listen-only adapter on a properly terminated bus. No automatic active-mode fallback. Do not connect the adapter power pin to the bike.
+Check exact adapter firmware first. tools/log_can.py requires a serial SLCAN device supporting acknowledged C, S and silent open commands. For RH02 Elite with [Elmue SLCAN 2.5](https://www.netcult.ch/elmue/CANable%20Firmware%20Update/) use --rh02 for OS. The default L is for other compatible serial firmware. It does not support candleLight/gs_usb or assume all CANable variants implement L. Use a verified listen-only adapter on a properly terminated bus. No automatic active-mode fallback. Do not connect the adapter power pin to the bike.
 
 Run python -m serial.tools.list_ports. Example for a confirmed 250 kbit/s bus and COM7 with pyserial installed
 
-    python tools/log_can.py COM7 build/alpha_idle.csv --bitrate 250000 --seconds 60
+    python tools/log_can.py --rh02 COM7 build/alpha_idle.csv --bitrate 250000 --seconds 60
 
 Record idle and display assist-level changes first. Keep firmware, time of each action and test conditions in a separate note. On a restrained rig record repeated pedal starts, coast restarts and release separately. Compare ID counts, intervals and changing bytes before assigning signal names. Host timestamps are per USB read batch. Optional adapter timestamps are raw hex. Neither proves ADC cadence or sub-millisecond latency.
